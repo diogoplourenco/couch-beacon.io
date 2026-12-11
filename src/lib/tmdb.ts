@@ -45,6 +45,39 @@ export interface MediaDetail extends MediaSummary {
   collection: CollectionRef | null
   keywords: string[]
   recommendations: MediaSummary[]
+  providers: WatchProviders | null
+  nextEpisode: EpisodeRef | null
+  lastEpisode: EpisodeRef | null
+}
+
+export interface Provider { id: number; name: string; logoPath: string | null }
+
+export interface WatchProviders {
+  link: string
+  flatrate: Provider[]
+  free: Provider[]
+  ads: Provider[]
+  rent: Provider[]
+  buy: Provider[]
+}
+
+export interface EpisodeRef {
+  season: number
+  episode: number
+  name: string
+  airDate: string | null
+  runtime: number | null
+}
+
+/** Dados leves de um título, usados na agenda, estatísticas e sugestões. */
+export interface MediaMeta extends MediaSummary {
+  genres: string[]
+  runtime: number | null // filmes: duração; séries: duração média de um episódio
+  numberOfEpisodes: number | null
+  status: string
+  seasons: SeasonSummary[]
+  nextEpisode: EpisodeRef | null
+  lastEpisode: EpisodeRef | null
 }
 
 export interface CollectionRef {
@@ -124,7 +157,10 @@ export async function search(query: string, page = 1) {
 }
 
 export async function details(type: MediaType, id: number): Promise<MediaDetail> {
-  const r = await get(`/${type}/${id}`, { append_to_response: 'credits,videos,keywords,recommendations,similar', include_video_language: `${language.slice(0, 2)},en` })
+  const r = await get(`/${type}/${id}`, {
+    append_to_response: 'credits,videos,keywords,recommendations,similar,watch/providers',
+    include_video_language: `${language.slice(0, 2)},en`
+  })
   const s = toSummary(r, type)!
   const videos: Raw[] = r.videos?.results ?? []
   const trailer = videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ?? videos.find((v) => v.site === 'YouTube')
@@ -152,8 +188,88 @@ export async function details(type: MediaType, id: number): Promise<MediaDetail>
     recommendations: (() => {
       const rec = list(r.recommendations?.results ?? [], type)
       return (rec.length ? rec : list(r.similar?.results ?? [], type)).slice(0, 18)
-    })()
+    })(),
+    providers: toProviders(r['watch/providers']?.results?.[region]),
+    nextEpisode: toEpisodeRef(r.next_episode_to_air),
+    lastEpisode: toEpisodeRef(r.last_episode_to_air)
   }
+}
+
+function toProviders(p: Raw | undefined): WatchProviders | null {
+  if (!p) return null
+  const map = (xs: Raw[] | undefined) =>
+    (xs ?? [])
+      .sort((a, b) => (a.display_priority ?? 99) - (b.display_priority ?? 99))
+      .map((x) => ({ id: x.provider_id as number, name: x.provider_name as string, logoPath: (x.logo_path as string) ?? null }))
+  return { link: p.link ?? '', flatrate: map(p.flatrate), free: map(p.free), ads: map(p.ads), rent: map(p.rent), buy: map(p.buy) }
+}
+
+function toEpisodeRef(e: Raw | null | undefined): EpisodeRef | null {
+  if (!e) return null
+  return { season: e.season_number, episode: e.episode_number, name: e.name ?? '', airDate: e.air_date || null, runtime: e.runtime ?? null }
+}
+
+/* ---------- metadados com cache ---------- */
+
+const META_TTL = 12 * 60 * 60 * 1000
+const inflight = new Map<string, Promise<MediaMeta>>()
+
+function toMeta(r: Raw, type: MediaType): MediaMeta {
+  return {
+    ...toSummary(r, type)!,
+    genres: ((r.genres ?? []) as Raw[]).map((g) => g.name as string),
+    runtime: type === 'movie' ? r.runtime || null : r.episode_run_time?.[0] || r.last_episode_to_air?.runtime || null,
+    numberOfEpisodes: r.number_of_episodes ?? null,
+    status: r.status ?? '',
+    seasons: (r.seasons ?? []) as SeasonSummary[],
+    nextEpisode: toEpisodeRef(r.next_episode_to_air),
+    lastEpisode: toEpisodeRef(r.last_episode_to_air)
+  }
+}
+
+/** Metadados de um título, guardados no browser durante 12 horas. */
+export function meta(type: MediaType, id: number): Promise<MediaMeta> {
+  const key = `cb.meta.${language}.${type}_${id}`
+  try {
+    const hit = JSON.parse(localStorage.getItem(key) ?? 'null') as { t: number; v: MediaMeta } | null
+    if (hit && Date.now() - hit.t < META_TTL) return Promise.resolve(hit.v)
+  } catch {
+    /* cache inválida */
+  }
+  let p = inflight.get(key)
+  if (!p) {
+    p = get(`/${type}/${id}`)
+      .then((r) => {
+        const v = toMeta(r, type)
+        try {
+          localStorage.setItem(key, JSON.stringify({ t: Date.now(), v }))
+        } catch {
+          /* armazenamento cheio */
+        }
+        return v
+      })
+      .finally(() => inflight.delete(key))
+    inflight.set(key, p)
+  }
+  return p
+}
+
+/** Vários metadados de uma vez, com no máximo 6 pedidos em paralelo. Os que falham ficam de fora. */
+export async function metaMany(refs: { type: MediaType; id: number }[]) {
+  const out = new Map<string, MediaMeta>()
+  let i = 0
+  const worker = async () => {
+    while (i < refs.length) {
+      const r = refs[i++]
+      try {
+        out.set(`${r.type}_${r.id}`, await meta(r.type, r.id))
+      } catch {
+        /* ignora */
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+  return out
 }
 
 export async function season(tvId: number, seasonNumber: number) {
