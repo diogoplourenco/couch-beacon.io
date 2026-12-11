@@ -47,3 +47,12 @@ export const IconArrow = (p: P) => (
 export const IconStack = (p: P) => (
   <svg {...base(p)}><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M6.5 6h11M9 3h6" /></svg>
 )
+export const IconBell = (p: P) => (
+  <svg {...base(p)}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></svg>
+)
+export const IconDice = (p: P) => (
+  <svg {...base(p)}><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9" r="1" fill="currentColor" /><circle cx="15" cy="15" r="1" fill="currentColor" /><circle cx="15" cy="9" r="1" fill="currentColor" /><circle cx="9" cy="15" r="1" fill="currentColor" /></svg>
+)
+export const IconChart = (p: P) => (
+  <svg {...base(p)}><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></svg>
+)

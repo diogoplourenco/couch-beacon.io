@@ -33,6 +33,10 @@ export interface ItemSnapshot {
   title: string
   posterPath: string | null
   year: string
+  // Guardados quando existem, para as estatísticas não terem de ir ao TMDB.
+  genres?: string[]
+  runtime?: number | null // filmes: duração; séries: duração de um episódio
+  totalEpisodes?: number | null
 }
 
 export interface UserItem extends ItemSnapshot {
@@ -43,7 +47,11 @@ export interface UserItem extends ItemSnapshot {
   watchedAt?: Timestamp | null
   addedAt?: Timestamp | null
   updatedAt?: Timestamp | null
+  /** Episódios vistos: chave "s1e3" -> quando foi marcado. */
+  seen?: Record<string, Timestamp | null>
 }
+
+export const epKey = (season: number, episode: number) => `s${season}e${episode}`
 
 export interface UserList {
   id: string
@@ -60,13 +68,15 @@ export interface ListEntry extends ItemSnapshot {
 
 export const itemKey = (t: MediaType, id: number) => `${t}_${id}`
 
-export const snapshotOf = (m: MediaSummary): ItemSnapshot => ({
-  tmdbId: m.id,
-  mediaType: m.mediaType,
-  title: m.title,
-  posterPath: m.posterPath,
-  year: m.year
-})
+type WithExtras = MediaSummary & { genres?: (string | { name: string })[]; runtime?: number | null; numberOfEpisodes?: number | null }
+
+export const snapshotOf = (m: WithExtras): ItemSnapshot => {
+  const s: ItemSnapshot = { tmdbId: m.id, mediaType: m.mediaType, title: m.title, posterPath: m.posterPath, year: m.year }
+  if (m.genres?.length) s.genres = m.genres.map((g) => (typeof g === 'string' ? g : g.name))
+  if (m.runtime) s.runtime = m.runtime
+  if (m.numberOfEpisodes) s.totalEpisodes = m.numberOfEpisodes
+  return s
+}
 
 function must() {
   if (!db) throw new Error('Firestore não configurado.')
@@ -112,6 +122,13 @@ export function setRating(uid: string, m: ItemSnapshot, rating: number | null) {
       ? { rating: deleteField() }
       : { rating, watched: true, watchedAt: serverTimestamp(), inWatchlist: false }
   )
+}
+
+/** Marca ou desmarca episódios de uma série como vistos. */
+export function setEpisodesSeen(uid: string, m: ItemSnapshot, eps: { season: number; episode: number }[], on: boolean) {
+  const seen: Record<string, unknown> = {}
+  for (const e of eps) seen[epKey(e.season, e.episode)] = on ? serverTimestamp() : deleteField()
+  return upsertItem(uid, m, { seen })
 }
 
 export async function createList(uid: string, name: string, description = '') {
