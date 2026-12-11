@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import ItemActions from '../components/ItemActions'
-import { IconPlay } from '../components/Icons'
+import Trailer from '../components/Trailer'
+import WatchProviders from '../components/WatchProviders'
+import ShowProgress from '../components/ShowProgress'
 import { CollectionCard, UniverseCard } from '../components/CollectionCard'
 import PosterCard from '../components/PosterCard'
 import { universesFor } from '../lib/collections'
@@ -42,14 +44,13 @@ export default function Detail({ type }: { type: MediaType }) {
             ))}
           </div>
           <ItemActions media={m} />
+          {type === 'tv' && <ShowProgress show={m} />}
           {m.overview && <p className="overview">{m.overview}</p>}
-          {m.trailerKey && (
-            <a className="btn ghost" href={`https://www.youtube.com/watch?v=${m.trailerKey}`} target="_blank" rel="noreferrer">
-              <IconPlay width={16} height={16} /> Ver trailer
-            </a>
-          )}
+          {m.trailerKey && <Trailer youtubeKey={m.trailerKey} title={m.title} />}
         </div>
       </div>
+
+      <WatchProviders providers={m.providers} />
 
       {inCollections && (
         <section className="part-of">

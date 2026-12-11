@@ -11,6 +11,10 @@ import Account from './pages/Account'
 import Collections from './pages/Collections'
 import { CollectionPage, UniversePage } from './pages/CollectionPage'
 import PersonPage from './pages/Person'
+import Upcoming from './pages/Upcoming'
+import Tonight from './pages/Tonight'
+import Stats from './pages/Stats'
+import './features.css'
 
 export default function App() {
   return (
@@ -22,6 +26,9 @@ export default function App() {
         <Route path="tv/:id" element={<Detail type="tv" />} />
         <Route path="tv/:id/season/:n" element={<Season />} />
         <Route path="person/:id" element={<PersonPage />} />
+        <Route path="upcoming" element={<Upcoming />} />
+        <Route path="tonight" element={<Tonight />} />
+        <Route path="stats" element={<Stats />} />
         <Route path="collections" element={<Collections />} />
         <Route path="collection/:id" element={<CollectionPage />} />
         <Route path="universe/:slug" element={<UniversePage />} />

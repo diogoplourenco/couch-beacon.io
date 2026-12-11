@@ -3,10 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Grid from '../components/Grid'
 import PosterCard from '../components/PosterCard'
 import { useAuth } from '../lib/auth'
-import { createList, useItems, useLists } from '../lib/library'
+import { IconChart } from '../components/Icons'
+import { createList, useLists } from '../lib/library'
+import { epLabel, progressOf } from '../lib/progress'
+import { isFollowing, useTracking } from '../lib/tracking'
 
 const TABS = [
   { id: 'watchlist', label: 'Watchlist' },
+  { id: 'following', label: 'A acompanhar' },
   { id: 'watched', label: 'Vistos' },
   { id: 'unrated', label: 'Por classificar' },
   { id: 'lists', label: 'Listas' }
@@ -30,7 +34,10 @@ export default function Library() {
 
   return (
     <div>
-      <h1 className="page-title">A minha biblioteca</h1>
+      <div className="page-head">
+        <h1 className="page-title">A minha biblioteca</h1>
+        <Link to="/stats" className="btn small ghost"><IconChart width={16} height={16} /> Estatísticas</Link>
+      </div>
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setParams({ tab: t.id })}>
@@ -38,13 +45,46 @@ export default function Library() {
           </button>
         ))}
       </div>
-      {tab === 'lists' ? <Lists uid={user.uid} /> : <Items tab={tab} />}
+      {tab === 'lists' ? <Lists uid={user.uid} /> : tab === 'following' ? <Following /> : <Items tab={tab} />}
     </div>
   )
 }
 
-function Items({ tab }: { tab: Exclude<Tab, 'lists'> }) {
-  const items = useItems()
+function Following() {
+  const { items, metas, metasLoading } = useTracking()
+  if (!items) return <p className="muted">A carregar…</p>
+  const rows = items
+    .filter(isFollowing)
+    .map((i) => {
+      const m = metas.get(i.key)
+      return { i, p: m ? progressOf(m.seasons, m.lastEpisode, i.seen) : null }
+    })
+    // Por ver primeiro; as séries em dia vão para o fim.
+    .sort((a, b) => Number(Boolean(a.p?.caughtUp)) - Number(Boolean(b.p?.caughtUp)))
+  if (!rows.length)
+    return <p className="empty">Ainda não acompanhas nenhuma série. Marca episódios como vistos na página de uma série, ou adiciona-a à Watchlist.</p>
+  return (
+    <>
+      {metasLoading && <p className="small muted">A atualizar episódios…</p>}
+      <Grid>
+        {rows.map(({ i, p }) => (
+          <PosterCard
+            key={i.key}
+            id={i.tmdbId}
+            mediaType="tv"
+            title={i.title}
+            posterPath={i.posterPath}
+            sub={!p ? i.year : p.next ? `${p.seenCount ? 'Próximo' : 'Começar'}: ${epLabel(p.next.season, p.next.episode)}` : 'Em dia'}
+            badge={p && p.airedCount ? `${p.seenCount}/${p.airedCount}` : undefined}
+          />
+        ))}
+      </Grid>
+    </>
+  )
+}
+
+function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following'> }) {
+  const { items } = useTracking()
   const [kind, setKind] = useState<'all' | 'movie' | 'tv'>('all')
   if (!items) return <p className="muted">A carregar…</p>
   const shown = items

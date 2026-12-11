@@ -2,9 +2,29 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
-import { IconCompass, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
+import { TrackingProvider, useTracking } from '../lib/tracking'
+import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
+
+function Bell() {
+  const { unread } = useTracking()
+  const n = unread.length
+  return (
+    <NavLink to="/upcoming" className="bell" title={n ? `${n} novidade${n === 1 ? '' : 's'}` : 'Agenda'} aria-label={`Agenda${n ? `, ${n} novidades` : ''}`}>
+      <IconBell />
+      {n > 0 && <span className="dot">{n > 9 ? '9+' : n}</span>}
+    </NavLink>
+  )
+}
 
 export default function Layout() {
+  return (
+    <TrackingProvider>
+      <Shell />
+    </TrackingProvider>
+  )
+}
+
+function Shell() {
   const { user, enabled } = useAuth()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
@@ -34,8 +54,10 @@ export default function Layout() {
         </form>
         <nav className="topnav">
           <NavLink to="/" end>Descobrir</NavLink>
+          <NavLink to="/tonight">O que vejo hoje?</NavLink>
           <NavLink to="/collections">Coleções</NavLink>
           <NavLink to="/library">Biblioteca</NavLink>
+          {user && <Bell />}
           {user ? (
             <NavLink to="/account" className="avatar" title={user.email ?? ''}>
               {user.photoURL ? <img src={user.photoURL} alt="" /> : (user.displayName || user.email || '?')[0].toUpperCase()}
@@ -44,6 +66,7 @@ export default function Layout() {
             <NavLink to="/login" className="btn small">Entrar</NavLink>
           ) : null}
         </nav>
+        {user && <span className="bell-mobile"><Bell /></span>}
       </header>
 
       {!tmdbConfigured && (
@@ -56,7 +79,7 @@ export default function Layout() {
 
       <nav className="bottomnav">
         <NavLink to="/" end><IconCompass /><span>Descobrir</span></NavLink>
-        <NavLink to="/search"><IconSearch /><span>Procurar</span></NavLink>
+        <NavLink to="/tonight"><IconDice /><span>Hoje</span></NavLink>
         <NavLink to="/collections"><IconStack /><span>Coleções</span></NavLink>
         <NavLink to="/library"><IconShelf /><span>Biblioteca</span></NavLink>
         <NavLink to={user ? '/account' : '/login'}><IconUser /><span>{user ? 'Conta' : 'Entrar'}</span></NavLink>

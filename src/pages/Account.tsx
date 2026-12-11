@@ -31,6 +31,7 @@ export default function Account() {
         <div><strong>{avg != null ? avg.toFixed(1) : '–'}</strong><span>rating médio</span></div>
         <div><strong>{lists?.length ?? '…'}</strong><span>listas</span></div>
       </div>
+      <Link to="/stats" className="btn">Ver estatísticas e resumo do ano</Link>
       <button className="btn ghost" onClick={async () => { await logout(); nav('/') }}>Terminar sessão</button>
     </div>
   )
