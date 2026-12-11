@@ -19,8 +19,8 @@ export default defineConfig(({ mode }) => {
           short_name: 'Couch Beacon',
           description: 'Descobre, guarda e classifica filmes e séries.',
           lang: 'pt-PT',
-          theme_color: '#12121a',
-          background_color: '#12121a',
+          theme_color: '#0f0e0d',
+          background_color: '#0f0e0d',
           display: 'standalone',
           start_url: base,
           scope: base

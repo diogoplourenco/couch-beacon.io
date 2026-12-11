@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
+import { IconCompass, IconSearch, IconShelf, IconUser } from './Icons'
 
 export default function Layout() {
   const { user, enabled } = useAuth()
@@ -18,10 +19,11 @@ export default function Layout() {
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand">
-          <img src="favicon.svg" alt="" width={28} height={28} />
-          <span>Couch Beacon</span>
+          <img src="favicon.svg" alt="" width={30} height={30} />
+          <span>Couch<em>Beacon</em></span>
         </Link>
         <form className="search" onSubmit={submit} role="search">
+          <IconSearch className="search-icon" width={18} height={18} />
           <input
             type="search"
             placeholder="Procurar filmes e séries…"
@@ -32,7 +34,7 @@ export default function Layout() {
         </form>
         <nav className="topnav">
           <NavLink to="/" end>Descobrir</NavLink>
-          <NavLink to="/library">A minha biblioteca</NavLink>
+          <NavLink to="/library">Biblioteca</NavLink>
           {user ? (
             <NavLink to="/account" className="avatar" title={user.email ?? ''}>
               {user.photoURL ? <img src={user.photoURL} alt="" /> : (user.displayName || user.email || '?')[0].toUpperCase()}
@@ -52,10 +54,10 @@ export default function Layout() {
       </main>
 
       <nav className="bottomnav">
-        <NavLink to="/" end>🏠<span>Descobrir</span></NavLink>
-        <NavLink to="/search">🔍<span>Procurar</span></NavLink>
-        <NavLink to="/library">📚<span>Biblioteca</span></NavLink>
-        <NavLink to={user ? '/account' : '/login'}>👤<span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
+        <NavLink to="/" end><IconCompass /><span>Descobrir</span></NavLink>
+        <NavLink to="/search"><IconSearch /><span>Procurar</span></NavLink>
+        <NavLink to="/library"><IconShelf /><span>Biblioteca</span></NavLink>
+        <NavLink to={user ? '/account' : '/login'}><IconUser /><span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
       </nav>
 
       <footer className="footer">
