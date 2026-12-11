@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import ItemActions from '../components/ItemActions'
 import { IconPlay } from '../components/Icons'
 import { CollectionCard, UniverseCard } from '../components/CollectionCard'
+import PosterCard from '../components/PosterCard'
 import { universesFor } from '../lib/collections'
 import { details, img, type MediaType } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
@@ -82,11 +83,24 @@ export default function Detail({ type }: { type: MediaType }) {
           <h2>Elenco</h2>
           <div className="row-scroll">
             {m.cast.map((c) => (
-              <div key={c.id} className="person">
-                {c.profile_path ? <img src={img(c.profile_path, 'w185')!} alt={c.name} loading="lazy" /> : <div className="noface" />}
+              <Link key={c.id} to={`/person/${c.id}`} className="person card">
+                <div className="poster">
+                  {c.profile_path ? <img src={img(c.profile_path, 'w185')!} alt={c.name} loading="lazy" /> : <div className="noposter">{c.name}</div>}
+                </div>
                 <div className="card-title">{c.name}</div>
                 <div className="card-sub">{c.character}</div>
-              </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {m.recommendations.length > 0 && (
+        <section className="cast">
+          <h2>Se gostaste deste</h2>
+          <div className="row-scroll">
+            {m.recommendations.map((r) => (
+              <PosterCard key={`${r.mediaType}-${r.id}`} {...r} />
             ))}
           </div>
         </section>

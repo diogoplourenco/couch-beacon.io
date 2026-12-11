@@ -1,0 +1,13 @@
+/* ---------- pessoa ---------- */
+.person-header { display: grid; grid-template-columns: 220px 1fr; gap: 2.2rem; align-items: start; margin: 1rem 0 2.5rem; }
+.person-photo { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius); background: var(--bg2); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.person-header h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 700; }
+.bio { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; margin-bottom: .4rem; }
+.bio.open { display: block; }
+.tabs button .muted { font-weight: 400; margin-left: .3rem; }
+.person.card .poster { aspect-ratio: 2 / 3; }
+.person.card:hover .card-title { color: var(--accent); }
+@media (max-width: 640px) {
+  .person-header { grid-template-columns: 120px 1fr; gap: 1.2rem; }
+  .person-header .bio { grid-column: 1 / -1; }
+}

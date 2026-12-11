@@ -10,6 +10,7 @@ import Login from './pages/Login'
 import Account from './pages/Account'
 import Collections from './pages/Collections'
 import { CollectionPage, UniversePage } from './pages/CollectionPage'
+import PersonPage from './pages/Person'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="movie/:id" element={<Detail type="movie" />} />
         <Route path="tv/:id" element={<Detail type="tv" />} />
         <Route path="tv/:id/season/:n" element={<Season />} />
+        <Route path="person/:id" element={<PersonPage />} />
         <Route path="collections" element={<Collections />} />
         <Route path="collection/:id" element={<CollectionPage />} />
         <Route path="universe/:slug" element={<UniversePage />} />

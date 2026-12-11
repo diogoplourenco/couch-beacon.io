@@ -9,9 +9,10 @@ interface Props {
   year?: string
   badge?: string
   rating?: number | null
+  sub?: string
 }
 
-export default function PosterCard({ id, mediaType, title, posterPath, year, badge, rating }: Props) {
+export default function PosterCard({ id, mediaType, title, posterPath, year, badge, rating, sub }: Props) {
   const src = img(posterPath, 'w342')
   return (
     <Link to={`/${mediaType}/${id}`} className="card">
@@ -22,7 +23,7 @@ export default function PosterCard({ id, mediaType, title, posterPath, year, bad
         {badge && <span className="badge">{badge}</span>}
       </div>
       <div className="card-title">{title}</div>
-      {year && <div className="card-sub">{year}</div>}
+      {sub ? <div className="card-sub" title={sub}>{sub}</div> : year && <div className="card-sub">{year}</div>}
     </Link>
   )
 }

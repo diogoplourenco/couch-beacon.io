@@ -44,6 +44,7 @@ export interface MediaDetail extends MediaSummary {
   trailerKey: string | null
   collection: CollectionRef | null
   keywords: string[]
+  recommendations: MediaSummary[]
 }
 
 export interface CollectionRef {
@@ -123,7 +124,7 @@ export async function search(query: string, page = 1) {
 }
 
 export async function details(type: MediaType, id: number): Promise<MediaDetail> {
-  const r = await get(`/${type}/${id}`, { append_to_response: 'credits,videos,keywords', include_video_language: `${language.slice(0, 2)},en` })
+  const r = await get(`/${type}/${id}`, { append_to_response: 'credits,videos,keywords,recommendations,similar', include_video_language: `${language.slice(0, 2)},en` })
   const s = toSummary(r, type)!
   const videos: Raw[] = r.videos?.results ?? []
   const trailer = videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ?? videos.find((v) => v.site === 'YouTube')
@@ -146,7 +147,12 @@ export async function details(type: MediaType, id: number): Promise<MediaDetail>
           backdropPath: r.belongs_to_collection.backdrop_path ?? null
         }
       : null,
-    keywords: ((r.keywords?.keywords ?? r.keywords?.results ?? []) as Raw[]).map((k) => k.name as string)
+    keywords: ((r.keywords?.keywords ?? r.keywords?.results ?? []) as Raw[]).map((k) => k.name as string),
+    // Recomendações do TMDB; se não houver, cai para títulos semelhantes.
+    recommendations: (() => {
+      const rec = list(r.recommendations?.results ?? [], type)
+      return (rec.length ? rec : list(r.similar?.results ?? [], type)).slice(0, 18)
+    })()
   }
 }
 
@@ -208,4 +214,66 @@ export async function discoverByKeywords(type: MediaType, keywordIds: number[], 
     if (page >= d.total_pages) break
   }
   return out
+}
+
+/* ---------- pessoas ---------- */
+
+export interface Credit extends MediaSummary {
+  roles: string[] // personagens (elenco) ou funções (equipa)
+  episodes: number | null // séries: número de episódios em que participou
+}
+
+export interface Person {
+  id: number
+  name: string
+  profilePath: string | null
+  biography: string
+  birthday: string | null
+  deathday: string | null
+  placeOfBirth: string | null
+  knownFor: string
+  cast: Credit[]
+  crew: Credit[]
+}
+
+/** Junta os créditos do mesmo título (ex. várias funções) e ordena do mais recente para o mais antigo. */
+function mergeCredits(rs: Raw[], role: (r: Raw) => string): Credit[] {
+  const byKey = new Map<string, Credit>()
+  for (const r of rs) {
+    const s = toSummary(r)
+    if (!s) continue
+    const key = `${s.mediaType}-${s.id}`
+    const c = byKey.get(key) ?? { ...s, roles: [], episodes: null }
+    const rl = role(r)?.trim()
+    if (rl && !c.roles.includes(rl)) c.roles.push(rl)
+    if (r.episode_count) c.episodes = Math.max(c.episodes ?? 0, r.episode_count)
+    byKey.set(key, c)
+  }
+  return [...byKey.values()].sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'))
+}
+
+export async function person(id: number): Promise<Person> {
+  const r = await get(`/person/${id}`, { append_to_response: 'combined_credits' })
+  let biography: string = r.biography ?? ''
+  if (!biography && !language.startsWith('en')) {
+    // Muitas biografias só existem em inglês.
+    try {
+      const en = await get(`/person/${id}`, { language: 'en-US' })
+      biography = en.biography ?? ''
+    } catch {
+      /* sem biografia */
+    }
+  }
+  return {
+    id: r.id,
+    name: r.name,
+    profilePath: r.profile_path ?? null,
+    biography,
+    birthday: r.birthday ?? null,
+    deathday: r.deathday ?? null,
+    placeOfBirth: r.place_of_birth ?? null,
+    knownFor: r.known_for_department ?? '',
+    cast: mergeCredits(r.combined_credits?.cast ?? [], (c) => c.character),
+    crew: mergeCredits(r.combined_credits?.crew ?? [], (c) => c.job)
+  }
 }
