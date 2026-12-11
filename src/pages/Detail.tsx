@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import ItemActions from '../components/ItemActions'
+import { IconPlay } from '../components/Icons'
 import { details, img, type MediaType } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
 
@@ -10,7 +11,7 @@ export default function Detail({ type }: { type: MediaType }) {
   if (loading) return <p className="muted">A carregar…</p>
   if (error || !m) return <p className="error">{error ?? 'Não encontrado.'}</p>
 
-  const backdrop = img(m.backdropPath, 'w780')
+  const backdrop = img(m.backdropPath, 'w1280')
   const poster = img(m.posterPath, 'w500')
 
   return (
@@ -28,7 +29,7 @@ export default function Detail({ type }: { type: MediaType }) {
             {m.runtime ? <span>{m.runtime} min</span> : null}
             {m.numberOfSeasons ? <span>{m.numberOfSeasons} temporada{m.numberOfSeasons > 1 ? 's' : ''}</span> : null}
             {m.numberOfEpisodes ? <span>{m.numberOfEpisodes} episódios</span> : null}
-            {m.voteAverage ? <span>TMDB ★ {m.voteAverage.toFixed(1)}</span> : null}
+            {m.voteAverage ? <span>TMDB {m.voteAverage.toFixed(1)}</span> : null}
           </p>
           <div className="chips">
             {m.genres.map((g) => (
@@ -39,7 +40,7 @@ export default function Detail({ type }: { type: MediaType }) {
           {m.overview && <p className="overview">{m.overview}</p>}
           {m.trailerKey && (
             <a className="btn ghost" href={`https://www.youtube.com/watch?v=${m.trailerKey}`} target="_blank" rel="noreferrer">
-              ▶ Ver trailer
+              <IconPlay width={16} height={16} /> Ver trailer
             </a>
           )}
         </div>
