@@ -4,6 +4,8 @@ import { HashRouter } from 'react-router-dom'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { AuthProvider } from './lib/auth'
+import '@fontsource-variable/fraunces'
+import '@fontsource-variable/figtree'
 import './styles.css'
 
 registerSW({ immediate: true })
