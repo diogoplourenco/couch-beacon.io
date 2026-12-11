@@ -1,0 +1,125 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import Grid from '../components/Grid'
+import PosterCard from '../components/PosterCard'
+import { useAuth } from '../lib/auth'
+import { createList, useItems, useLists } from '../lib/library'
+
+const TABS = [
+  { id: 'watchlist', label: 'Watchlist' },
+  { id: 'watched', label: 'Vistos' },
+  { id: 'unrated', label: 'Por classificar' },
+  { id: 'lists', label: 'Listas' }
+] as const
+type Tab = (typeof TABS)[number]['id']
+
+export default function Library() {
+  const { user, loading } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const tab = (params.get('tab') as Tab) || 'watchlist'
+
+  if (loading) return <p className="muted">A carregar…</p>
+  if (!user)
+    return (
+      <div className="empty">
+        <h1>A tua biblioteca</h1>
+        <p>Entra para teres uma Watchlist, listas próprias e o registo do que já viste.</p>
+        <Link className="btn" to="/login?next=/library">Entrar ou criar conta</Link>
+      </div>
+    )
+
+  return (
+    <div>
+      <h1 className="page-title">A minha biblioteca</h1>
+      <div className="tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setParams({ tab: t.id })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'lists' ? <Lists uid={user.uid} /> : <Items tab={tab} />}
+    </div>
+  )
+}
+
+function Items({ tab }: { tab: Exclude<Tab, 'lists'> }) {
+  const items = useItems()
+  const [kind, setKind] = useState<'all' | 'movie' | 'tv'>('all')
+  if (!items) return <p className="muted">A carregar…</p>
+  const shown = items
+    .filter((i) => (tab === 'watchlist' ? i.inWatchlist : tab === 'watched' ? i.watched : i.watched && i.rating == null))
+    .filter((i) => kind === 'all' || i.mediaType === kind)
+
+  const emptyMsg = {
+    watchlist: 'A tua Watchlist está vazia. Procura um filme ou série e carrega em “+ Watchlist”.',
+    watched: 'Ainda não marcaste nada como visto.',
+    unrated: 'Tudo o que viste já tem rating. 👏'
+  }[tab]
+
+  return (
+    <>
+      <div className="filters">
+        {(['all', 'movie', 'tv'] as const).map((k) => (
+          <button key={k} className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>
+            {k === 'all' ? 'Tudo' : k === 'movie' ? 'Filmes' : 'Séries'}
+          </button>
+        ))}
+        <span className="muted">{shown.length} título{shown.length === 1 ? '' : 's'}</span>
+      </div>
+      {shown.length === 0 ? (
+        <p className="empty">{emptyMsg}</p>
+      ) : (
+        <Grid>
+          {shown.map((i) => (
+            <PosterCard key={i.key} id={i.tmdbId} mediaType={i.mediaType} title={i.title} posterPath={i.posterPath} year={i.year} rating={i.rating} />
+          ))}
+        </Grid>
+      )}
+    </>
+  )
+}
+
+function Lists({ uid }: { uid: string }) {
+  const lists = useLists()
+  const [name, setName] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    try {
+      await createList(uid, name)
+      setName('')
+    } catch (e) {
+      setErr((e as Error).message)
+    }
+  }
+
+  return (
+    <>
+      <form className="inline-form" onSubmit={submit}>
+        <input placeholder="Nome da nova lista (ex: Maratona de Natal)" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <button className="btn" disabled={!name.trim()}>Criar lista</button>
+      </form>
+      {err && <p className="error">{err}</p>}
+      {!lists ? (
+        <p className="muted">A carregar…</p>
+      ) : lists.length === 0 ? (
+        <p className="empty">Ainda não tens listas.</p>
+      ) : (
+        <ul className="list-cards">
+          {lists.map((l) => (
+            <li key={l.id}>
+              <Link to={`/lists/${l.id}`}>
+                <strong>{l.name}</strong>
+                <span className="muted">{l.count} título{l.count === 1 ? '' : 's'}</span>
+                {l.description && <p className="small muted">{l.description}</p>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
