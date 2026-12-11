@@ -54,7 +54,7 @@ function Items({ tab }: { tab: Exclude<Tab, 'lists'> }) {
   const emptyMsg = {
     watchlist: 'A tua Watchlist está vazia. Procura um filme ou série e carrega em “+ Watchlist”.',
     watched: 'Ainda não marcaste nada como visto.',
-    unrated: 'Tudo o que viste já tem rating. 👏'
+    unrated: 'Tudo o que viste já tem rating.'
   }[tab]
 
   return (

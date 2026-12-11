@@ -14,6 +14,7 @@ import {
 } from '../lib/library'
 import type { MediaSummary } from '../lib/tmdb'
 import RatingInput from './RatingInput'
+import { IconCheck, IconEye, IconList, IconPlus } from './Icons'
 
 export default function ItemActions({ media }: { media: MediaSummary }) {
   const { user, enabled } = useAuth()
@@ -79,17 +80,17 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
           disabled={busy}
           onClick={() => run(() => setWatchlist(uid, snap, !item?.inWatchlist))}
         >
-          {item?.inWatchlist ? '✓ Na Watchlist' : '+ Watchlist'}
+          {item?.inWatchlist ? <><IconCheck width={18} height={18} /> Na Watchlist</> : <><IconPlus width={18} height={18} /> Watchlist</>}
         </button>
         <button
           className={`btn ${item?.watched ? 'active' : ''}`}
           disabled={busy}
           onClick={() => run(() => setWatched(uid, snap, !item?.watched))}
         >
-          {item?.watched ? '👁 Visto' : 'Marcar como visto'}
+          <IconEye width={18} height={18} /> {item?.watched ? 'Visto' : 'Marcar como visto'}
         </button>
         <button className={`btn ${member.size ? 'active' : ''}`} onClick={() => setShowLists((v) => !v)}>
-          ☰ Listas{member.size ? ` (${member.size})` : ''}
+          <IconList width={18} height={18} /> Listas{member.size ? ` (${member.size})` : ''}
         </button>
       </div>
 
