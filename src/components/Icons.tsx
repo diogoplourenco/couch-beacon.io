@@ -44,3 +44,6 @@ export const IconPlay = (p: P) => (
 export const IconArrow = (p: P) => (
   <svg {...base(p)}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 )
+export const IconStack = (p: P) => (
+  <svg {...base(p)}><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M6.5 6h11M9 3h6" /></svg>
+)

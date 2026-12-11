@@ -1,0 +1,63 @@
+import { Link, useParams } from 'react-router-dom'
+import PosterCard from '../components/PosterCard'
+import { loadUniverse, universeBySlug } from '../lib/collections'
+import { collection, img, type MediaSummary } from '../lib/tmdb'
+import { useAsync } from '../lib/useAsync'
+
+function OrderedGrid({ items }: { items: MediaSummary[] }) {
+  const today = new Date().toISOString().slice(0, 10)
+  return (
+    <ol className="ordered grid">
+      {items.map((m, i) => (
+        <li key={`${m.mediaType}-${m.id}`}>
+          <span className="order-num">{String(i + 1).padStart(2, '0')}</span>
+          <PosterCard {...m} badge={!m.date || m.date > today ? 'Em breve' : undefined} />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Header({ title, overview, backdrop, count, eyebrow }: { title: string; overview?: string; backdrop?: string | null; count: number; eyebrow: string }) {
+  return (
+    <header className="coll-header">
+      {backdrop && <div className="backdrop" style={{ backgroundImage: `url(${backdrop})` }} />}
+      <div className="coll-header-body">
+        <Link to="/collections" className="back">← Coleções</Link>
+        <p className="eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        <p className="muted">{count} título{count === 1 ? '' : 's'} · por ordem de estreia</p>
+        {overview && <p className="overview">{overview}</p>}
+      </div>
+    </header>
+  )
+}
+
+export function CollectionPage() {
+  const id = Number(useParams().id)
+  const { data, error, loading } = useAsync(() => collection(id), [id])
+  if (loading) return <p className="muted">A carregar…</p>
+  if (error || !data) return <p className="error">{error ?? 'Coleção não encontrada.'}</p>
+  return (
+    <div className="collection">
+      <Header eyebrow="Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length} />
+      <OrderedGrid items={data.parts} />
+    </div>
+  )
+}
+
+export function UniversePage() {
+  const u = universeBySlug(useParams().slug ?? '')
+  const { data, error, loading } = useAsync(() => (u ? loadUniverse(u) : Promise.resolve([])), [u?.slug])
+  if (!u) return <p className="empty">Universo não encontrado. <Link to="/collections">Voltar</Link></p>
+  const art = data?.find((m) => m.backdropPath)?.backdropPath
+  return (
+    <div className="collection">
+      <Header eyebrow="Universo · filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0} />
+      {loading && <p className="muted">A juntar o universo…</p>}
+      {error && <p className="error">{error}</p>}
+      {data && data.length === 0 && <p className="empty">Não encontrei títulos para este universo.</p>}
+      {data && <OrderedGrid items={data} />}
+    </div>
+  )
+}

@@ -1,0 +1,32 @@
+/* ---------- coleções ---------- */
+.lead { font-size: 1.05rem; margin: 0 0 1.5rem; }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.coll-card {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .3rem;
+  aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--bg2);
+  border: 1px solid var(--line); color: var(--fg); padding: 1rem 1.1rem;
+}
+.coll-card img, .coll-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.coll-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(15,14,13,.92) 10%, rgba(15,14,13,.15) 65%); }
+.coll-card > span { position: relative; z-index: 1; }
+.coll-card:hover img { transform: scale(1.035); }
+.coll-card:hover { border-color: var(--accent); }
+.coll-name { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
+.coll-card.universe { background: var(--bg2); justify-content: center; }
+.coll-card.universe::after { display: none; }
+.coll-card.universe .coll-name { font-size: 1.5rem; }
+.coll-card.universe .eyebrow { margin: 0; }
+.coll-blurb { color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.coll-card.skeleton { animation: pulse 1.4s ease-in-out infinite; }
+
+.collection { position: relative; }
+.coll-header { position: relative; padding-top: min(18vh, 160px); margin-bottom: 2rem; }
+.coll-header .backdrop { height: min(55vh, 440px); }
+.coll-header-body { position: relative; max-width: 720px; }
+.coll-header h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 700; }
+.ordered { list-style: none; padding: 0; margin: 0; }
+.ordered li { position: relative; }
+.order-num { display: block; font-family: var(--serif); font-size: 1.6rem; font-weight: 300; font-style: italic; color: var(--accent); line-height: 1; margin-bottom: .4rem; }
+.part-of { margin-top: 3rem; position: relative; }
+.part-of h2 { display: flex; align-items: baseline; gap: .8rem; }
+.part-of h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
