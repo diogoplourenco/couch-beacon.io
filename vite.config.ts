@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        pwaAssets: { config: true, overrideManifestIcons: true },
         manifest: {
           name: 'Couch Beacon',
           short_name: 'Couch Beacon',
@@ -23,12 +23,7 @@ export default defineConfig(({ mode }) => {
           background_color: '#12121a',
           display: 'standalone',
           start_url: base,
-          scope: base,
-          icons: [
-            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-          ]
+          scope: base
         },
         workbox: {
           navigateFallback: 'index.html',
