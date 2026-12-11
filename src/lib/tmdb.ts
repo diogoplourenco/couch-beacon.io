@@ -17,6 +17,7 @@ export interface MediaSummary {
   posterPath: string | null
   backdropPath: string | null
   year: string
+  date: string
   overview: string
   voteAverage: number
 }
@@ -41,6 +42,20 @@ export interface MediaDetail extends MediaSummary {
   numberOfEpisodes: number | null
   cast: { id: number; name: string; character: string; profile_path: string | null }[]
   trailerKey: string | null
+  collection: CollectionRef | null
+  keywords: string[]
+}
+
+export interface CollectionRef {
+  id: number
+  name: string
+  posterPath: string | null
+  backdropPath: string | null
+}
+
+export interface Collection extends CollectionRef {
+  overview: string
+  parts: MediaSummary[]
 }
 
 export interface Episode {
@@ -84,6 +99,7 @@ function toSummary(r: Raw, fallbackType?: MediaType): MediaSummary | null {
     posterPath: r.poster_path ?? null,
     backdropPath: r.backdrop_path ?? null,
     year: date.slice(0, 4),
+    date,
     overview: r.overview || '',
     voteAverage: r.vote_average ?? 0
   }
@@ -107,7 +123,7 @@ export async function search(query: string, page = 1) {
 }
 
 export async function details(type: MediaType, id: number): Promise<MediaDetail> {
-  const r = await get(`/${type}/${id}`, { append_to_response: 'credits,videos', include_video_language: `${language.slice(0, 2)},en` })
+  const r = await get(`/${type}/${id}`, { append_to_response: 'credits,videos,keywords', include_video_language: `${language.slice(0, 2)},en` })
   const s = toSummary(r, type)!
   const videos: Raw[] = r.videos?.results ?? []
   const trailer = videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ?? videos.find((v) => v.site === 'YouTube')
@@ -121,11 +137,75 @@ export async function details(type: MediaType, id: number): Promise<MediaDetail>
     numberOfSeasons: r.number_of_seasons ?? null,
     numberOfEpisodes: r.number_of_episodes ?? null,
     cast: (r.credits?.cast ?? []).slice(0, 12),
-    trailerKey: trailer?.key ?? null
+    trailerKey: trailer?.key ?? null,
+    collection: r.belongs_to_collection
+      ? {
+          id: r.belongs_to_collection.id,
+          name: cleanName(r.belongs_to_collection.name ?? ''),
+          posterPath: r.belongs_to_collection.poster_path ?? null,
+          backdropPath: r.belongs_to_collection.backdrop_path ?? null
+        }
+      : null,
+    keywords: ((r.keywords?.keywords ?? r.keywords?.results ?? []) as Raw[]).map((k) => k.name as string)
   }
 }
 
 export async function season(tvId: number, seasonNumber: number) {
   const r = await get(`/tv/${tvId}/season/${seasonNumber}`)
   return { name: r.name as string, overview: r.overview as string, episodes: (r.episodes ?? []) as Episode[] }
+}
+
+/* ---------- coleções ---------- */
+
+/** Tira o sufixo "- Coleção" / "Collection" do nome que o TMDB devolve. */
+const cleanName = (n: string) => n.replace(/\s*[-–]\s*Cole[cç][aã]o$|\s+Collection$|\s*\(Cole[cç][aã]o\)$/i, '')
+
+const toRef = (r: Raw): CollectionRef => ({
+  id: r.id,
+  name: cleanName(r.name ?? ''),
+  posterPath: r.poster_path ?? null,
+  backdropPath: r.backdrop_path ?? null
+})
+
+export async function collection(id: number): Promise<Collection> {
+  const r = await get(`/collection/${id}`)
+  const parts = list(r.parts ?? [], 'movie').sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
+  return { ...toRef(r), overview: r.overview ?? '', parts }
+}
+
+export async function collectionRef(id: number): Promise<CollectionRef | null> {
+  try {
+    return toRef(await get(`/collection/${id}`))
+  } catch {
+    return null
+  }
+}
+
+export async function searchCollections(query: string) {
+  const d = await get<{ results: Raw[] }>(`/search/collection`, { query })
+  return d.results.map(toRef)
+}
+
+/** Ids das palavras-chave do TMDB cujo nome contém o termo. */
+export async function searchKeywordIds(term: string) {
+  const d = await get<{ results: Raw[] }>(`/search/keyword`, { query: term })
+  const t = term.toLowerCase()
+  return d.results.filter((k) => String(k.name).toLowerCase().includes(t)).map((k) => k.id as number)
+}
+
+/** Todos os títulos com uma das palavras-chave, por ordem de estreia (até 5 páginas). */
+export async function discoverByKeywords(type: MediaType, keywordIds: number[], maxPages = 5) {
+  const sort = type === 'movie' ? 'primary_release_date.asc' : 'first_air_date.asc'
+  const out: MediaSummary[] = []
+  for (let page = 1; page <= maxPages; page++) {
+    const d = await get<{ results: Raw[]; total_pages: number }>(`/discover/${type}`, {
+      with_keywords: keywordIds.join('|'),
+      sort_by: sort,
+      include_adult: 'false',
+      page
+    })
+    out.push(...list(d.results, type))
+    if (page >= d.total_pages) break
+  }
+  return out
 }
