@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
-import { IconCompass, IconSearch, IconShelf, IconUser } from './Icons'
+import { IconCompass, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
 
 export default function Layout() {
   const { user, enabled } = useAuth()
@@ -34,6 +34,7 @@ export default function Layout() {
         </form>
         <nav className="topnav">
           <NavLink to="/" end>Descobrir</NavLink>
+          <NavLink to="/collections">Coleções</NavLink>
           <NavLink to="/library">Biblioteca</NavLink>
           {user ? (
             <NavLink to="/account" className="avatar" title={user.email ?? ''}>
@@ -56,6 +57,7 @@ export default function Layout() {
       <nav className="bottomnav">
         <NavLink to="/" end><IconCompass /><span>Descobrir</span></NavLink>
         <NavLink to="/search"><IconSearch /><span>Procurar</span></NavLink>
+        <NavLink to="/collections"><IconStack /><span>Coleções</span></NavLink>
         <NavLink to="/library"><IconShelf /><span>Biblioteca</span></NavLink>
         <NavLink to={user ? '/account' : '/login'}><IconUser /><span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
       </nav>

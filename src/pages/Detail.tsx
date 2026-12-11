@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import ItemActions from '../components/ItemActions'
 import { IconPlay } from '../components/Icons'
+import { CollectionCard, UniverseCard } from '../components/CollectionCard'
+import { universesFor } from '../lib/collections'
 import { details, img, type MediaType } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
 
@@ -13,6 +15,8 @@ export default function Detail({ type }: { type: MediaType }) {
 
   const backdrop = img(m.backdropPath, 'w1280')
   const poster = img(m.posterPath, 'w500')
+  const universes = universesFor(m.keywords)
+  const inCollections = Boolean(m.collection) || universes.length > 0
 
   return (
     <article className="detail">
@@ -45,6 +49,16 @@ export default function Detail({ type }: { type: MediaType }) {
           )}
         </div>
       </div>
+
+      {inCollections && (
+        <section className="part-of">
+          <h2>Faz parte de</h2>
+          <div className="coll-grid">
+            {m.collection && <CollectionCard c={m.collection} />}
+            {universes.map((u) => <UniverseCard key={u.slug} u={u} />)}
+          </div>
+        </section>
+      )}
 
       {type === 'tv' && m.seasons.length > 0 && (
         <section className="seasons">
