@@ -1,0 +1,29 @@
+import { Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout'
+import Home from './pages/Home'
+import Search from './pages/Search'
+import Detail from './pages/Detail'
+import Season from './pages/Season'
+import Library from './pages/Library'
+import ListPage from './pages/ListPage'
+import Login from './pages/Login'
+import Account from './pages/Account'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="search" element={<Search />} />
+        <Route path="movie/:id" element={<Detail type="movie" />} />
+        <Route path="tv/:id" element={<Detail type="tv" />} />
+        <Route path="tv/:id/season/:n" element={<Season />} />
+        <Route path="library" element={<Library />} />
+        <Route path="lists/:id" element={<ListPage />} />
+        <Route path="login" element={<Login />} />
+        <Route path="account" element={<Account />} />
+        <Route path="*" element={<p className="empty">Página não encontrada.</p>} />
+      </Route>
+    </Routes>
+  )
+}
