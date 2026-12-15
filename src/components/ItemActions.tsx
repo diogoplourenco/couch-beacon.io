@@ -15,6 +15,7 @@ import {
 import type { MediaSummary } from '../lib/tmdb'
 import { ASPECTS, fmtScore, levelLabel, type RatingParts } from '../lib/rating'
 import RatingWizard from './RatingWizard'
+import { SOURCE_LABEL } from '../lib/importers'
 import { IconCheck, IconEye, IconList, IconPlus } from './Icons'
 
 export default function ItemActions({ media }: { media: MediaSummary }) {
@@ -113,7 +114,10 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
                 ))}
               </span>
             )}
-            <button className="linkish" onClick={() => setRatingOpen(true)}>Rever avaliação</button>
+            {item.ratingSource && !item.ratingParts && (
+              <span className="muted small">Importada do {SOURCE_LABEL[item.ratingSource as keyof typeof SOURCE_LABEL] ?? item.ratingSource}.</span>
+            )}
+            <button className="linkish" onClick={() => setRatingOpen(true)}>{item.ratingParts ? 'Rever avaliação' : 'Avaliar por fases'}</button>
           </>
         ) : item?.watched ? (
           <button className="btn small" onClick={() => setRatingOpen(true)}>Avaliar agora</button>

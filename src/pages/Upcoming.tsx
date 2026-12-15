@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { img } from '../lib/tmdb'
 import { fmtDay, useTracking, type TrackEvent } from '../lib/tracking'
+import { disablePush, enablePush, pushConfigured, pushEnabledHere } from '../lib/push'
+import { usePrefs } from '../lib/prefs'
+import ProviderBadges from '../components/ProviderBadges'
 
 function EventRow({ e }: { e: TrackEvent }) {
   const poster = img(e.item.posterPath, 'w92')
@@ -20,9 +23,40 @@ function EventRow({ e }: { e: TrackEvent }) {
   )
 }
 
-function DeviceNotices() {
+function PushNotices({ uid }: { uid: string }) {
+  const [on, setOn] = useState(() => pushEnabledHere(uid))
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const toggle = async () => {
+    setBusy(true)
+    setErr(null)
+    try {
+      if (on) await disablePush(uid)
+      else await enablePush(uid)
+      setOn(!on)
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="notice-hint">
+      <button className={`btn small ${on ? 'active' : ''}`} disabled={busy} onClick={toggle}>
+        {on ? 'Avisos ativos neste dispositivo' : 'Ativar avisos neste dispositivo'}
+      </button>
+      <span className="small muted">
+        {on ? 'Recebes um aviso, mesmo com a app fechada, quando sai um episódio novo, estreia um filme da Watchlist ou um deles chega às tuas plataformas.' : 'Avisos mesmo com a app fechada: episódios novos, estreias e chegadas às tuas plataformas.'}
+      </span>
+      {err && <p className="error small">{err}</p>}
+    </div>
+  )
+}
+
+function DeviceNotices({ uid, demo }: { uid: string; demo: boolean }) {
   const supported = typeof window !== 'undefined' && 'Notification' in window
   const [perm, setPerm] = useState(supported ? Notification.permission : 'denied')
+  if (pushConfigured && !demo) return <PushNotices uid={uid} />
   if (!supported) return null
   if (perm === 'granted')
     return <p className="small muted notice-hint">Avisos no dispositivo ativos. Aparecem quando abres a app e há novidades.</p>
@@ -35,8 +69,46 @@ function DeviceNotices() {
   )
 }
 
+function OnMyPlatforms() {
+  const { items, available } = useTracking()
+  const { mine } = usePrefs()
+  if (!mine.size)
+    return (
+      <section>
+        <h2>Nas tuas plataformas</h2>
+        <p className="muted"><Link to="/platforms">Escolhe as plataformas que subscreves</Link> para saberes quando um título da Watchlist chega a uma delas.</p>
+      </section>
+    )
+  const list = (items ?? []).filter((i) => i.inWatchlist && !i.watched && available?.get(i.key)?.length)
+  return (
+    <section>
+      <h2>Nas tuas plataformas</h2>
+      {!available ? (
+        <p className="muted">A ver onde está a tua Watchlist…</p>
+      ) : list.length ? (
+        <ul className="events">
+          {list.map((i) => (
+            <li key={i.key}>
+              <Link to={`/${i.mediaType}/${i.tmdbId}`} className="event">
+                {i.posterPath ? <img src={img(i.posterPath, 'w92')!} alt="" loading="lazy" /> : <div className="nostill" />}
+                <div>
+                  <strong>{i.title}</strong>
+                  <span className="muted small">{available.get(i.key)!.map((p) => p.name).join(', ')}</span>
+                </div>
+                <ProviderBadges providers={available.get(i.key)} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">Nada da tua Watchlist está agora nas tuas plataformas.</p>
+      )}
+    </section>
+  )
+}
+
 export default function Upcoming() {
-  const { user, loading } = useAuth()
+  const { user, loading, demo } = useAuth()
   const { items, events, metasLoading, markAllRead } = useTracking()
 
   // Abrir a agenda marca as novidades como lidas.
@@ -61,8 +133,8 @@ export default function Upcoming() {
   return (
     <div className="agenda">
       <h1 className="page-title">Agenda</h1>
-      <p className="muted lead">Estreias dos filmes na tua Watchlist e episódios novos das séries que acompanhas.</p>
-      <DeviceNotices />
+      <p className="muted lead">Estreias dos filmes na tua Watchlist, episódios novos das séries que acompanhas e o que chega às tuas plataformas.</p>
+      <DeviceNotices uid={user.uid} demo={Boolean(demo)} />
       {!items || (metasLoading && !events.length) ? (
         <p className="muted">A ver o que há de novo…</p>
       ) : (
@@ -71,6 +143,7 @@ export default function Upcoming() {
             <h2>Novidades</h2>
             {news.length ? <ul className="events">{news.map((e) => <EventRow key={e.id} e={e} />)}</ul> : <p className="muted">Nada de novo nas últimas semanas.</p>}
           </section>
+          <OnMyPlatforms />
           <section>
             <h2>Em breve</h2>
             {soon.length ? (

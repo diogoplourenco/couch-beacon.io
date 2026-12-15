@@ -4,6 +4,9 @@ import { IconArrow, IconDice } from '../components/Icons'
 import { useAuth } from '../lib/auth'
 import { img, metaMany, trending, type MediaMeta } from '../lib/tmdb'
 import { useTracking } from '../lib/tracking'
+import { usePrefs } from '../lib/prefs'
+import { useOnPlatforms } from '../lib/availability'
+import ProviderBadges from '../components/ProviderBadges'
 import { useAsync } from '../lib/useAsync'
 
 type Kind = 'all' | 'movie' | 'tv'
@@ -40,6 +43,10 @@ export default function Tonight() {
   const [len, setLen] = useState<Len>('any')
   const [genre, setGenre] = useState<string | null>(null)
   const [pick, setPick] = useState<MediaMeta | null>(null)
+  const { prefs, save, mine } = usePrefs()
+  const avail = useOnPlatforms(pool, mine)
+  const onlyMine = prefs.onlyMine && mine.size > 0
+  const onMine = (m: MediaMeta) => !onlyMine || Boolean(avail?.get(`${m.mediaType}_${m.id}`)?.length)
 
   const genres = useMemo(() => {
     const c = new Map<string, number>()
@@ -48,8 +55,9 @@ export default function Tonight() {
   }, [pool])
 
   const matches = (pool ?? []).filter(
-    (m) => (kind === 'all' || m.mediaType === kind) && LENS.find((l) => l.id === len)!.ok(m.runtime) && (!genre || m.genres.includes(genre))
+    (m) => (kind === 'all' || m.mediaType === kind) && LENS.find((l) => l.id === len)!.ok(m.runtime) && (!genre || m.genres.includes(genre)) && onMine(m)
   )
+  const checking = onlyMine && pool != null && avail == null
 
   const roll = () => {
     const options = matches.length > 1 && pick ? matches.filter((m) => m.id !== pick.id || m.mediaType !== pick.mediaType) : matches
@@ -79,6 +87,16 @@ export default function Tonight() {
         ))}
         {kind !== 'movie' && len !== 'any' && <span className="small muted">nas séries conta a duração de um episódio</span>}
       </div>
+      <div className="filters">
+        {mine.size > 0 ? (
+          <>
+            <button className={`chip ${onlyMine ? 'on' : ''}`} onClick={() => save({ onlyMine: !prefs.onlyMine })}>Só nas minhas plataformas</button>
+            <Link to="/platforms" className="small">Mudar plataformas</Link>
+          </>
+        ) : (
+          <span className="small muted"><Link to="/platforms">Escolhe as tuas plataformas</Link> para sortear só o que consegues ver.</span>
+        )}
+      </div>
       {genres.length > 0 && (
         <div className="filters">
           <button className={`chip ${!genre ? 'on' : ''}`} onClick={() => setGenre(null)}>Todos os géneros</button>
@@ -89,11 +107,11 @@ export default function Tonight() {
       )}
 
       <div className="roll">
-        <button className="btn primary lg" disabled={!matches.length} onClick={roll}>
+        <button className="btn primary lg" disabled={!matches.length || checking} onClick={roll}>
           <IconDice width={20} height={20} /> {pick ? 'Outra sugestão' : 'Sortear'}
         </button>
         <span className="muted small">
-          {pool == null ? 'A preparar…' : matches.length ? `${matches.length} título${matches.length === 1 ? '' : 's'} possíve${matches.length === 1 ? 'l' : 'is'}` : fromWatchlist && !pool.length ? 'A tua Watchlist está vazia.' : 'Nada com estes filtros.'}
+          {pool == null ? 'A preparar…' : checking ? 'A ver onde está cada título…' : matches.length ? `${matches.length} título${matches.length === 1 ? '' : 's'} possíve${matches.length === 1 ? 'l' : 'is'}` : fromWatchlist && !pool.length ? 'A tua Watchlist está vazia.' : 'Nada com estes filtros.'}
         </span>
       </div>
 
@@ -110,6 +128,9 @@ export default function Tonight() {
                 {pick.runtime ? <span>{pick.mediaType === 'movie' ? hm(pick.runtime) : `${pick.runtime} min por episódio`}</span> : null}
                 {pick.genres.length > 0 && <span>{pick.genres.slice(0, 3).join(', ')}</span>}
               </p>
+              {avail?.get(`${pick.mediaType}_${pick.id}`)?.length ? (
+                <p className="small">Está na <ProviderBadges providers={avail.get(`${pick.mediaType}_${pick.id}`)} /> {avail.get(`${pick.mediaType}_${pick.id}`)!.map((p) => p.name).join(', ')}</p>
+              ) : null}
               {pick.overview && <p className="overview">{pick.overview}</p>}
               <Link to={`/${pick.mediaType}/${pick.id}`} className="btn">
                 Ver detalhes <IconArrow width={16} height={16} />
