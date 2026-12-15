@@ -7,8 +7,8 @@ import type { MediaMeta } from '../lib/tmdb'
 import { useTracking } from '../lib/tracking'
 
 type Stamp = { toDate?: () => Date } | null | undefined
-const dateOf = (t: Stamp) => (t?.toDate ? t.toDate() : new Date()) // marcação ainda a sincronizar = agora
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+export const dateOf = (t: Stamp) => (t?.toDate ? t.toDate() : new Date()) // marcação ainda a sincronizar = agora
+export const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 interface Summary {
   hours: number
@@ -23,7 +23,7 @@ interface Summary {
   top: UserItem[]
 }
 
-function summarize(items: UserItem[], metas: Map<string, MediaMeta>, year: number | null): Summary {
+export function summarize(items: UserItem[], metas: Map<string, MediaMeta>, year: number | null): Summary {
   const inPeriod = (d: Date) => year == null || d.getFullYear() === year
   const runtimeOf = (i: UserItem) => i.runtime ?? metas.get(i.key)?.runtime ?? (i.mediaType === 'movie' ? 100 : 40)
   const genresOf = (i: UserItem) => i.genres ?? metas.get(i.key)?.genres ?? []
@@ -72,7 +72,7 @@ function summarize(items: UserItem[], metas: Map<string, MediaMeta>, year: numbe
   return s
 }
 
-function years(items: UserItem[]) {
+export function years(items: UserItem[]) {
   const ys = new Set<number>()
   for (const i of items) {
     if (i.watched) ys.add(dateOf(i.watchedAt as Stamp).getFullYear())
@@ -81,7 +81,7 @@ function years(items: UserItem[]) {
   return [...ys].sort((a, b) => b - a)
 }
 
-const fmtNum = (n: number, d = 0) => n.toLocaleString('pt-PT', { maximumFractionDigits: d, minimumFractionDigits: d })
+export const fmtNum = (n: number, d = 0) => n.toLocaleString('pt-PT', { maximumFractionDigits: d, minimumFractionDigits: d })
 
 /** Barras horizontais de uma série: o valor vai escrito ao lado de cada barra. */
 function HBars({ rows, unit }: { rows: [string, number][]; unit: (n: number) => string }) {
@@ -152,6 +152,9 @@ export default function Stats() {
         {metasLoading && <span className="small muted">a completar dados…</span>}
       </div>
 
+      {current != null && (
+        <Link to={`/recap/${current}`} className="btn small recap-link">Ver a retrospetiva de {current}</Link>
+      )}
       <header className="recap">
         <p className="eyebrow">{current ? `O teu ${current} em frente ao ecrã` : 'Tudo o que já registaste'}</p>
         <h1>
