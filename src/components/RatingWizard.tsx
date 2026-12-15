@@ -3,17 +3,22 @@ import { ASPECTS, LEVELS, fmtScore, levelLabel, scoreOf, type Aspect, type Level
 
 interface Props {
   title: string
+  /** Texto antes do título, por omissão "Avaliar". */
+  eyebrow?: string
+  /** Vertentes a perguntar (nas séries a história passa a "Arco da temporada"). */
+  aspects?: typeof ASPECTS
+  confirmLabel?: string
   initial?: Partial<RatingParts>
   onCancel: () => void
   onConfirm: (parts: RatingParts) => Promise<void> | void
 }
 
 /** Janela de avaliação em fases: uma pergunta por vertente, depois o resumo com a nota. */
-export default function RatingWizard({ title, initial, onCancel, onConfirm }: Props) {
+export default function RatingWizard({ title, eyebrow = 'Avaliar', aspects = ASPECTS, confirmLabel = 'Guardar como visto', initial, onCancel, onConfirm }: Props) {
   const [parts, setParts] = useState<Partial<RatingParts>>(initial ?? {})
   const [step, setStep] = useState(0) // 0..2 perguntas, 3 resumo
   const [busy, setBusy] = useState(false)
-  const done = step >= ASPECTS.length
+  const done = step >= aspects.length
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
@@ -44,9 +49,9 @@ export default function RatingWizard({ title, initial, onCancel, onConfirm }: Pr
     <div className="modal" role="dialog" aria-label={`Avaliar ${title}`} onClick={onCancel}>
       <div className="wizard" onClick={(e) => e.stopPropagation()}>
         <div className="wizard-head">
-          <span className="eyebrow">Avaliar · {title}</span>
+          <span className="eyebrow">{eyebrow} · {title}</span>
           <ol className="wizard-steps" aria-label="Progresso">
-            {ASPECTS.map((a, i) => (
+            {aspects.map((a, i) => (
               <li key={a.id} className={i === step ? 'now' : parts[a.id] ? 'ok' : ''}>
                 <button type="button" disabled={!parts[a.id] && i > step} onClick={() => setStep(i)}>
                   {a.label}
@@ -58,10 +63,10 @@ export default function RatingWizard({ title, initial, onCancel, onConfirm }: Pr
 
         {!done ? (
           (() => {
-            const a = ASPECTS[step]
+            const a = aspects[step]
             return (
               <div className="wizard-body" key={a.id}>
-                <p className="wizard-count">Pergunta {step + 1} de {ASPECTS.length}</p>
+                <p className="wizard-count">Pergunta {step + 1} de {aspects.length}</p>
                 <h2>{a.question}</h2>
                 <p className="muted">{a.hint}</p>
                 <div className="levels">
@@ -85,11 +90,11 @@ export default function RatingWizard({ title, initial, onCancel, onConfirm }: Pr
               <span>/10</span>
             </div>
             <ul className="breakdown">
-              {ASPECTS.map((a) => (
+              {aspects.map((a) => (
                 <li key={a.id}>
                   <span>{a.label}</span>
                   <span className="muted small">peso {Math.round(a.weight * 100)}%</span>
-                  <button type="button" className="linkish" onClick={() => setStep(ASPECTS.indexOf(a))}>
+                  <button type="button" className="linkish" onClick={() => setStep(aspects.indexOf(a))}>
                     {levelLabel(full[a.id])}
                   </button>
                 </li>
@@ -105,7 +110,7 @@ export default function RatingWizard({ title, initial, onCancel, onConfirm }: Pr
           </button>
           {done && (
             <button type="button" className="btn primary" disabled={busy} onClick={confirm}>
-              Guardar como visto
+              {confirmLabel}
             </button>
           )}
         </div>

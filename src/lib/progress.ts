@@ -1,5 +1,5 @@
 import type { EpisodeRef, SeasonSummary } from './tmdb'
-import { epKey } from './library'
+import { epKey } from './series'
 
 export interface Progress {
   seenCount: number

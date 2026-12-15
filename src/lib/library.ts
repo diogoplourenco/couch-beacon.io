@@ -20,7 +20,11 @@ import { db } from './firebase'
 import { useAuth } from './auth'
 import { demo, demoDelete, demoNow, isDemo } from './demo'
 import type { MediaSummary, MediaType } from './tmdb'
-import { scoreOf, type RatingParts } from './rating'
+import { scoreOf, seriesAuto, type RatingParts, type SeasonRating } from './rating'
+import { progressOf } from './progress'
+import { epKey, seasonKey, withEpisodes, type ShowShape } from './series'
+
+export { epKey }
 
 /*
  * Modelo de dados (Firestore):
@@ -52,9 +56,13 @@ export interface UserItem extends ItemSnapshot {
   updatedAt?: Timestamp | null
   /** Episódios vistos: chave "s1e3" -> quando foi marcado. */
   seen?: Record<string, Timestamp | null>
+  /** Séries: avaliação em três fases de cada temporada, chave "s1". */
+  seasonRatings?: Record<string, SeasonRating>
+  /** Séries: gosto (1) ou não gosto (-1) opcional por episódio, chave "s1e3". */
+  epLikes?: Record<string, 1 | -1>
+  /** Séries: nota ajustada à mão no fim; sem isto, a nota é a média das temporadas. */
+  seriesAdjusted?: number
 }
-
-export const epKey = (season: number, episode: number) => `s${season}e${episode}`
 
 export interface UserList {
   id: string
@@ -134,11 +142,91 @@ export function unmarkWatched(uid: string, m: ItemSnapshot) {
   return upsertItem(uid, m, { watched: false, watchedAt: del(), rating: del(), ratingParts: del() })
 }
 
-/** Marca ou desmarca episódios de uma série como vistos. */
+/** Marca ou desmarca episódios de uma série como vistos (sem regras de avaliação; ver markEpisodes). */
 export function setEpisodesSeen(uid: string, m: ItemSnapshot, eps: { season: number; episode: number }[], on: boolean) {
   const seen: Record<string, unknown> = {}
   for (const e of eps) seen[epKey(e.season, e.episode)] = on ? now() : del()
   return upsertItem(uid, m, { seen })
+}
+
+/**
+ * Regras das séries ao marcar episódios:
+ *  - desmarcar um episódio apaga o gosto dele e a avaliação da temporada (só avalia quem viu);
+ *  - ver tudo o que já estreou marca a série como vista; desmarcar tira-a dos vistos e a nota ajustada.
+ * Quem chama garante antes que uma temporada completada já foi avaliada (rateSeason).
+ */
+function seriesPatch(item: UserItem | null, show: ShowShape, eps: { season: number; episode: number }[], on: boolean) {
+  const seen: Record<string, unknown> = {}
+  for (const e of eps) seen[epKey(e.season, e.episode)] = on ? now() : del()
+  const patch: Record<string, unknown> = { seen }
+  if (on) {
+    const after = withEpisodes(item?.seen, eps, true)
+    const p = progressOf(show.seasons, show.lastEpisode, after)
+    if (p.airedCount > 0 && p.seenCount === p.airedCount && !item?.watched)
+      Object.assign(patch, { watched: true, watchedAt: now(), inWatchlist: false })
+    return patch
+  }
+  const likes: Record<string, unknown> = {}
+  for (const e of eps) if (item?.epLikes?.[epKey(e.season, e.episode)]) likes[epKey(e.season, e.episode)] = del()
+  if (Object.keys(likes).length) patch.epLikes = likes
+  const lost = [...new Set(eps.map((e) => seasonKey(e.season)))].filter((k) => item?.seasonRatings?.[k])
+  if (lost.length) {
+    const remaining = { ...item?.seasonRatings }
+    const ratings: Record<string, unknown> = {}
+    for (const k of lost) {
+      delete remaining[k]
+      ratings[k] = del()
+    }
+    patch.seasonRatings = ratings
+    patch.rating = seriesAuto(remaining) ?? del()
+  }
+  if (item?.watched) Object.assign(patch, { watched: false, watchedAt: del() })
+  if (item?.seriesAdjusted != null) {
+    patch.seriesAdjusted = del()
+    if (!lost.length) patch.rating = seriesAuto(item.seasonRatings) ?? del()
+  }
+  return patch
+}
+
+/** Marca ou desmarca episódios aplicando as regras das séries. */
+export function markEpisodes(uid: string, m: ItemSnapshot, item: UserItem | null, show: ShowShape, eps: { season: number; episode: number }[], on: boolean) {
+  return upsertItem(uid, m, seriesPatch(item, show, eps, on))
+}
+
+/**
+ * Avalia uma temporada (as três fases) e, se vier de uma marcação, marca também os episódios pendentes.
+ * A nota da série volta a ser a média automática das temporadas.
+ */
+export function rateSeason(
+  uid: string,
+  m: ItemSnapshot,
+  item: UserItem | null,
+  show: ShowShape,
+  season: number,
+  parts: RatingParts,
+  pending: { season: number; episode: number }[] = []
+) {
+  const score = scoreOf(parts)
+  const all = { ...item?.seasonRatings, [seasonKey(season)]: { parts, score } }
+  return upsertItem(uid, m, {
+    ...(pending.length ? seriesPatch(item, show, pending, true) : {}),
+    seasonRatings: { [seasonKey(season)]: { parts, score, ratedAt: now() } },
+    rating: seriesAuto(all),
+    seriesAdjusted: del(),
+    ratingParts: del()
+  })
+}
+
+/** Ajusta a nota da série à mão (null volta à média das temporadas). */
+export function adjustSeries(uid: string, m: ItemSnapshot, item: UserItem | null, value: number | null) {
+  if (value == null) return upsertItem(uid, m, { seriesAdjusted: del(), rating: seriesAuto(item?.seasonRatings) ?? del() })
+  const v = Math.round(Math.min(10, Math.max(0, value)) * 10) / 10
+  return upsertItem(uid, m, { seriesAdjusted: v, rating: v })
+}
+
+/** Gosto ou não gosto rápido num episódio já visto (null tira). */
+export function setEpisodeLike(uid: string, m: ItemSnapshot, season: number, episode: number, v: 1 | -1 | null) {
+  return upsertItem(uid, m, { epLikes: { [epKey(season, episode)]: v ?? del() } })
 }
 
 export async function createList(uid: string, name: string, description = '', extra: { ordered?: boolean; source?: string } = {}) {

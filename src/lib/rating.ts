@@ -48,3 +48,23 @@ export function scoreOf(parts: RatingParts): number {
 }
 
 export const fmtScore = (n: number) => n.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Nas séries avalia-se cada temporada; a história passa a ser o arco da temporada. */
+export const SEASON_ASPECTS: typeof ASPECTS = ASPECTS.map((a) =>
+  a.id === 'plot'
+    ? { ...a, label: 'Arco da temporada', question: 'E o arco da temporada?', hint: 'A história desta temporada, o ritmo dos episódios e se o final da temporada valeu a pena.' }
+    : a
+)
+
+export interface SeasonRating {
+  parts: RatingParts
+  score: number
+  ratedAt?: unknown
+}
+
+/** Nota automática da série: média das temporadas avaliadas, com uma casa decimal. */
+export function seriesAuto(ratings: Record<string, SeasonRating | undefined> | undefined): number | null {
+  const scores = Object.values(ratings ?? {}).filter((r): r is SeasonRating => Boolean(r && typeof r.score === 'number')).map((r) => r.score)
+  if (!scores.length) return null
+  return Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
+}
