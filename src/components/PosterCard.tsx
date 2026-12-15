@@ -19,7 +19,7 @@ export default function PosterCard({ id, mediaType, title, posterPath, year, bad
       <div className="poster">
         {src ? <img src={src} alt={title} loading="lazy" /> : <div className="noposter">{title}</div>}
         <span className="type">{mediaType === 'movie' ? 'Filme' : 'Série'}</span>
-        {rating != null && <span className="myrating">★ {rating}</span>}
+        {rating != null && <span className="myrating">★ {rating.toLocaleString('pt-PT', { maximumFractionDigits: 1 })}</span>}
         {badge && <span className="badge">{badge}</span>}
       </div>
       <div className="card-title">{title}</div>

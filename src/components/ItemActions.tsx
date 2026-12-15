@@ -3,17 +3,18 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import {
   createList,
+  markWatched,
   setInList,
-  setRating,
-  setWatched,
   setWatchlist,
+  unmarkWatched,
   snapshotOf,
   useItem,
   useLists,
   useMembership
 } from '../lib/library'
 import type { MediaSummary } from '../lib/tmdb'
-import RatingInput from './RatingInput'
+import { ASPECTS, fmtScore, levelLabel, type RatingParts } from '../lib/rating'
+import RatingWizard from './RatingWizard'
 import { IconCheck, IconEye, IconList, IconPlus } from './Icons'
 
 export default function ItemActions({ media }: { media: MediaSummary }) {
@@ -47,6 +48,7 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
   const [err, setErr] = useState<string | null>(null)
   const [showLists, setShowLists] = useState(false)
   const [newName, setNewName] = useState('')
+  const [rating, setRatingOpen] = useState(false)
   const snap = snapshotOf(media)
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -85,7 +87,8 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
         <button
           className={`btn ${item?.watched ? 'active' : ''}`}
           disabled={busy}
-          onClick={() => run(() => setWatched(uid, snap, !item?.watched))}
+          title={item?.watched ? 'Desmarcar como visto (apaga a avaliação)' : undefined}
+          onClick={() => (item?.watched ? run(() => unmarkWatched(uid, snap)) : setRatingOpen(true))}
         >
           <IconEye width={18} height={18} /> {item?.watched ? 'Visto' : 'Marcar como visto'}
         </button>
@@ -95,9 +98,41 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
       </div>
 
       <div className="rating-box">
-        <span className="label">O teu rating</span>
-        <RatingInput value={item?.rating ?? null} disabled={busy} onChange={(v) => run(() => setRating(uid, snap, v))} />
+        <span className="label">A tua avaliação</span>
+        {item?.watched && item.rating != null ? (
+          <>
+            <span className="rating-value">{fmtScore(item.rating)}<span className="muted">/10</span></span>
+            {item.ratingParts && (
+              <span className="rating-parts">
+                {ASPECTS.map((a) => (
+                  <span key={a.id}>
+                    {a.label}: <strong>{levelLabel(item.ratingParts![a.id])}</strong>
+                  </span>
+                ))}
+              </span>
+            )}
+            <button className="linkish" onClick={() => setRatingOpen(true)}>Rever avaliação</button>
+          </>
+        ) : item?.watched ? (
+          <button className="btn small" onClick={() => setRatingOpen(true)}>Avaliar agora</button>
+        ) : (
+          <span className="muted small">Só podes avaliar depois de marcares como visto.</span>
+        )}
       </div>
+
+      {rating && (
+        <RatingWizard
+          title={media.title}
+          initial={item?.ratingParts}
+          onCancel={() => setRatingOpen(false)}
+          onConfirm={(parts: RatingParts) =>
+            run(async () => {
+              await markWatched(uid, snap, parts, Boolean(item?.watched))
+              setRatingOpen(false)
+            })
+          }
+        />
+      )}
 
       {showLists && (
         <div className="lists-panel">
