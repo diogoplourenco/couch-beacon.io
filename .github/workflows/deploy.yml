@@ -34,6 +34,8 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          # Avisos push: chave Web Push (Firebase > Cloud Messaging > Web Push certificates).
+          VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
           # Utilizador de teste: liga por omissão; cria a variável VITE_DEMO_LOGIN=0 para o desligar.
           VITE_DEMO_LOGIN: ${{ vars.VITE_DEMO_LOGIN }}
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,35 @@
+name: Avisos push
+
+# Vê as novidades de cada utilizador e envia avisos push (Firebase Cloud Messaging).
+# Só faz alguma coisa depois de criares o segredo FIREBASE_SERVICE_ACCOUNT (ver README).
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      TMDB_TOKEN: ${{ secrets.VITE_TMDB_READ_TOKEN }}
+      TMDB_API_KEY: ${{ secrets.VITE_TMDB_API_KEY }}
+    steps:
+      - name: Sem configuração
+        if: env.FIREBASE_SERVICE_ACCOUNT == ''
+        run: echo "O segredo FIREBASE_SERVICE_ACCOUNT ainda não existe; não há avisos para enviar."
+      - uses: actions/checkout@v4
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+      - uses: actions/setup-node@v4
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        with:
+          node-version: 22
+      - name: Enviar avisos
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: |
+          mkdir -p /tmp/notify && cp scripts/notify.mjs /tmp/notify/
+          cd /tmp/notify && npm init -y >/dev/null && npm install firebase-admin@13 --no-audit --no-fund >/dev/null
+          SITE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" node notify.mjs
