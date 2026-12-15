@@ -393,3 +393,152 @@ export async function person(id: number): Promise<Person> {
     crew: mergeCredits(r.combined_credits?.crew ?? [], (c) => c.job)
   }
 }
+
+/* ---------- importação: encontrar títulos de outras apps ---------- */
+
+/** Encontra um título pelo id do IMDb (ex. tt0111161). */
+export async function findByImdb(imdbId: string): Promise<MediaSummary | null> {
+  const r = await get<{ movie_results: Raw[]; tv_results: Raw[] }>(`/find/${imdbId}`, { external_source: 'imdb_id' })
+  return list(r.movie_results ?? [], 'movie')[0] ?? list(r.tv_results ?? [], 'tv')[0] ?? null
+}
+
+/** Procura um filme ou série pelo título e ano; se o ano não bater, tenta sem ano. */
+export async function findByTitle(type: MediaType, title: string, year?: string): Promise<MediaSummary | null> {
+  const yearParam = type === 'movie' ? 'primary_release_year' : 'first_air_date_year'
+  if (year) {
+    const r = await get<{ results: Raw[] }>(`/search/${type}`, { query: title, [yearParam]: year, include_adult: 'false' })
+    const hit = list(r.results ?? [], type)[0]
+    if (hit) return hit
+  }
+  const r = await get<{ results: Raw[] }>(`/search/${type}`, { query: title, include_adult: 'false' })
+  const rs = list(r.results ?? [], type)
+  // Sem ano exato, aceita um ano de diferença (datas de estreia diferem por país).
+  return (year ? rs.find((x) => Math.abs(Number(x.year) - Number(year)) <= 1) : rs[0]) ?? null
+}
+
+/** Dados mínimos de um título pelo id do TMDB. */
+export async function byId(type: MediaType, id: number): Promise<MediaSummary | null> {
+  try {
+    return await meta(type, id)
+  } catch {
+    return null
+  }
+}
+
+/* ---------- plataformas de streaming ---------- */
+
+export const watchRegion = region
+
+export interface ProviderInfo extends Provider {
+  priority: number
+}
+
+/** Plataformas disponíveis na região (filmes e séries juntos), pela ordem do TMDB. */
+export async function providerCatalog(): Promise<ProviderInfo[]> {
+  const key = `cb.providers.${region}`
+  try {
+    const c = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (c && Date.now() - c.at < 7 * 86400000) return c.list
+  } catch {
+    /* sem cache */
+  }
+  const [m, t] = await Promise.all(
+    (['movie', 'tv'] as const).map((ty) => get<{ results: Raw[] }>(`/watch/providers/${ty}`, { watch_region: region }))
+  )
+  const byId = new Map<number, ProviderInfo>()
+  for (const p of [...(m.results ?? []), ...(t.results ?? [])]) {
+    if (byId.has(p.provider_id)) continue
+    byId.set(p.provider_id, {
+      id: p.provider_id,
+      name: p.provider_name,
+      logoPath: p.logo_path ?? null,
+      priority: p.display_priorities?.[region] ?? p.display_priority ?? 999
+    })
+  }
+  const out = [...byId.values()].sort((a, b) => a.priority - b.priority)
+  localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: out }))
+  return out
+}
+
+const PROV_TTL = 12 * 60 * 60 * 1000
+
+/** Onde ver um título na região, guardado no browser durante 12 horas. */
+export async function titleProviders(type: MediaType, id: number): Promise<WatchProviders | null> {
+  const key = `cb.prov.${region}.${type}_${id}`
+  try {
+    const c = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (c && Date.now() - c.at < PROV_TTL) return c.p
+  } catch {
+    /* sem cache */
+  }
+  const r = await get(`/${type}/${id}/watch/providers`)
+  const p = toProviders(r.results?.[region])
+  try {
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), p }))
+  } catch {
+    /* armazenamento cheio */
+  }
+  return p
+}
+
+/** Ids das plataformas onde o título se vê incluído na subscrição (ou grátis). */
+export const streamIds = (p: WatchProviders | null) => new Set([...(p?.flatrate ?? []), ...(p?.free ?? []), ...(p?.ads ?? [])].map((x) => x.id))
+
+/** Descobrir títulos que estão nas plataformas indicadas. */
+export async function discoverOn(type: MediaType, providerIds: number[], params: Record<string, string | number> = {}) {
+  const d = await get<{ results: Raw[] }>(`/discover/${type}`, {
+    watch_region: region,
+    with_watch_providers: providerIds.join('|'),
+    with_watch_monetization_types: 'flatrate|free|ads',
+    sort_by: 'popularity.desc',
+    include_adult: 'false',
+    ...params
+  })
+  return list(d.results ?? [], type)
+}
+
+/* ---------- sugestões ---------- */
+
+export interface Candidate extends MediaSummary {
+  genreIds: number[]
+}
+
+/** Recomendações do TMDB para um título, com os ids de género (para as sugestões pessoais). */
+export async function recommendationsFor(type: MediaType, id: number): Promise<Candidate[]> {
+  const key = `cb.recs.${language}.${type}_${id}`
+  try {
+    const c = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (c && Date.now() - c.at < 3 * 86400000) return c.list
+  } catch {
+    /* sem cache */
+  }
+  const r = await get<{ results: Raw[] }>(`/${type}/${id}/recommendations`)
+  const out = (r.results ?? [])
+    .map((x) => {
+      const s = toSummary(x, type)
+      return s ? { ...s, genreIds: (x.genre_ids ?? []) as number[] } : null
+    })
+    .filter(Boolean) as Candidate[]
+  try {
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: out }))
+  } catch {
+    /* armazenamento cheio */
+  }
+  return out
+}
+
+/** Nomes dos géneros por id (filmes e séries juntos). */
+export async function genreNames(): Promise<Map<number, string>> {
+  const key = `cb.genres.${language}`
+  try {
+    const c = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (c && Date.now() - c.at < 7 * 86400000) return new Map(c.list)
+  } catch {
+    /* sem cache */
+  }
+  const [m, t] = await Promise.all((['movie', 'tv'] as const).map((ty) => get<{ genres: Raw[] }>(`/genre/${ty}/list`)))
+  const map = new Map<number, string>()
+  for (const g of [...(m.genres ?? []), ...(t.genres ?? [])]) map.set(g.id, g.name)
+  localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: [...map] }))
+  return map
+}
