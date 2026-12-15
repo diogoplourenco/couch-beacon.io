@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PosterCard from '../components/PosterCard'
+import SaveToLists from '../components/SaveToLists'
 import { loadUniverse, universeBySlug } from '../lib/collections'
 import { collection, img, type MediaSummary } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
@@ -18,7 +20,7 @@ function OrderedGrid({ items }: { items: MediaSummary[] }) {
   )
 }
 
-function Header({ title, overview, backdrop, count, eyebrow }: { title: string; overview?: string; backdrop?: string | null; count: number; eyebrow: string }) {
+function Header({ title, overview, backdrop, count, eyebrow, children }: { title: string; overview?: string; backdrop?: string | null; count: number; eyebrow: string; children?: ReactNode }) {
   return (
     <header className="coll-header">
       {backdrop && <div className="backdrop" style={{ backgroundImage: `url(${backdrop})` }} />}
@@ -28,6 +30,7 @@ function Header({ title, overview, backdrop, count, eyebrow }: { title: string; 
         <h1>{title}</h1>
         <p className="muted">{count} título{count === 1 ? '' : 's'} · por ordem de estreia</p>
         {overview && <p className="overview">{overview}</p>}
+        {children}
       </div>
     </header>
   )
@@ -40,7 +43,9 @@ export function CollectionPage() {
   if (error || !data) return <p className="error">{error ?? 'Coleção não encontrada.'}</p>
   return (
     <div className="collection">
-      <Header eyebrow="Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length} />
+      <Header eyebrow="Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length}>
+        <SaveToLists name={data.name} items={data.parts} source={`collection:${data.id}`} />
+      </Header>
       <OrderedGrid items={data.parts} />
     </div>
   )
@@ -53,7 +58,9 @@ export function UniversePage() {
   const art = data?.find((m) => m.backdropPath)?.backdropPath
   return (
     <div className="collection">
-      <Header eyebrow="Universo · filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0} />
+      <Header eyebrow="Universo · filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0}>
+        <SaveToLists name={u.name} items={data} source={`universe:${u.slug}`} />
+      </Header>
       {loading && <p className="muted">A juntar o universo…</p>}
       {error && <p className="error">{error}</p>}
       {data && data.length === 0 && <p className="empty">Não encontrei títulos para este universo.</p>}

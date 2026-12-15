@@ -12,7 +12,6 @@ const TABS = [
   { id: 'watchlist', label: 'Watchlist' },
   { id: 'following', label: 'A acompanhar' },
   { id: 'watched', label: 'Vistos' },
-  { id: 'unrated', label: 'Por classificar' },
   { id: 'lists', label: 'Listas' }
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -88,13 +87,12 @@ function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following'> }) {
   const [kind, setKind] = useState<'all' | 'movie' | 'tv'>('all')
   if (!items) return <p className="muted">A carregar…</p>
   const shown = items
-    .filter((i) => (tab === 'watchlist' ? i.inWatchlist : tab === 'watched' ? i.watched : i.watched && i.rating == null))
+    .filter((i) => (tab === 'watchlist' ? i.inWatchlist : i.watched))
     .filter((i) => kind === 'all' || i.mediaType === kind)
 
   const emptyMsg = {
     watchlist: 'A tua Watchlist está vazia. Procura um filme ou série e carrega em “+ Watchlist”.',
-    watched: 'Ainda não marcaste nada como visto.',
-    unrated: 'Tudo o que viste já tem rating.'
+    watched: 'Ainda não marcaste nada como visto.'
   }[tab]
 
   return (

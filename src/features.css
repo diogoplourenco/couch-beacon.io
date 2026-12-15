@@ -122,3 +122,11 @@
 .breakdown { list-style: none; padding: 0; margin: 0 0 .9rem; display: grid; gap: .1rem; }
 .breakdown li { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .wizard-foot { display: flex; justify-content: space-between; gap: .6rem; padding: 1rem 1.4rem 1.2rem; }
+
+/* ---------- guardar coleção nas listas ---------- */
+.save-lists { margin-top: 1.2rem; display: grid; justify-items: start; gap: .6rem; }
+.save-lists-panel { display: grid; justify-items: start; gap: .55rem; padding: 1rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg2); min-width: min(360px, 100%); }
+.save-lists-panel ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .3rem; }
+.save-lists-panel p { margin: .2rem 0 0; }
+.save-lists-msg { margin: 0; color: var(--ok); }
+.save-lists-guest { margin-top: 1rem; }

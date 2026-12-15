@@ -62,11 +62,15 @@ export interface UserList {
   description: string
   count: number
   createdAt?: Timestamp | null
+  /** Lista criada a partir de uma coleção: mostra os títulos pela ordem da coleção. */
+  ordered?: boolean
+  source?: string
 }
 
 export interface ListEntry extends ItemSnapshot {
   key: string
   addedAt?: Timestamp | null
+  order?: number
 }
 
 export const itemKey = (t: MediaType, id: number) => `${t}_${id}`
@@ -137,10 +141,44 @@ export function setEpisodesSeen(uid: string, m: ItemSnapshot, eps: { season: num
   return upsertItem(uid, m, { seen })
 }
 
-export async function createList(uid: string, name: string, description = '') {
-  if (isDemo()) return demo.createList(name.trim(), description)
-  const ref = await addDoc(listsCol(uid), { name: name.trim(), description, count: 0, createdAt: serverTimestamp() })
+export async function createList(uid: string, name: string, description = '', extra: { ordered?: boolean; source?: string } = {}) {
+  if (isDemo()) {
+    const id = demo.createList(name.trim(), description)
+    if (Object.keys(extra).length) demo.updateList(id, extra)
+    return id
+  }
+  const ref = await addDoc(listsCol(uid), { name: name.trim(), description, count: 0, createdAt: serverTimestamp(), ...extra })
   return ref.id
+}
+
+/**
+ * Junta vários títulos a uma lista de uma vez (ex. uma coleção inteira).
+ * Os que já lá estão ficam como estão. Devolve quantos foram acrescentados.
+ * As listas ficam em users/{uid}, por isso são sempre privadas.
+ */
+export async function addManyToList(uid: string, listId: string, items: ItemSnapshot[]) {
+  if (isDemo()) {
+    const before = demo.entries<ListEntry>(listId).map((e) => e.key)
+    let added = 0
+    items.forEach((m, order) => {
+      const key = itemKey(m.mediaType, m.tmdbId)
+      if (before.includes(key)) return
+      demo.setInList(listId, key, { ...m, order, addedAt: now() })
+      added++
+    })
+    return added
+  }
+  const existing = new Set((await getDocs(entriesCol(uid, listId))).docs.map((d) => d.id))
+  const fresh = items.map((m, order) => ({ m, order })).filter(({ m }) => !existing.has(itemKey(m.mediaType, m.tmdbId)))
+  // Um batch do Firestore aceita até 500 escritas; ficamos bem abaixo.
+  for (let i = 0; i < fresh.length; i += 400) {
+    const chunk = fresh.slice(i, i + 400)
+    const batch = writeBatch(must())
+    chunk.forEach(({ m, order }) => batch.set(doc(entriesCol(uid, listId), itemKey(m.mediaType, m.tmdbId)), { ...m, order, addedAt: serverTimestamp() }))
+    batch.update(listRef(uid, listId), { count: increment(chunk.length) })
+    await batch.commit()
+  }
+  return fresh.length
 }
 
 export async function renameList(uid: string, id: string, name: string, description: string) {
@@ -259,7 +297,8 @@ export function useList(id: string) {
       u2()
     }
   }, [user, id])
-  return { list, entries }
+  const sorted = list?.ordered && entries ? [...entries].sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9)) : entries
+  return { list, entries: sorted }
 }
 
 /** Ids das listas que contêm um dado conteúdo. */
