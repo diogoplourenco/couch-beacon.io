@@ -14,7 +14,7 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
-  type Timestamp
+  Timestamp
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuth } from './auth'
@@ -62,6 +62,8 @@ export interface UserItem extends ItemSnapshot {
   epLikes?: Record<string, 1 | -1>
   /** Séries: nota ajustada à mão no fim; sem isto, a nota é a média das temporadas. */
   seriesAdjusted?: number
+  /** A nota veio de outra app (letterboxd, imdb, trakt) e ainda não foi avaliada aqui por fases. */
+  ratingSource?: string
 }
 
 export interface UserList {
@@ -133,13 +135,14 @@ export function markWatched(uid: string, m: ItemSnapshot, parts: RatingParts, al
     inWatchlist: false,
     rating: scoreOf(parts),
     ratingParts: parts,
+    ratingSource: del(),
     ...(alreadyWatched ? {} : { watchedAt: now() })
   })
 }
 
 /** Desmarcar como visto apaga também a avaliação: só quem viu pode avaliar. */
 export function unmarkWatched(uid: string, m: ItemSnapshot) {
-  return upsertItem(uid, m, { watched: false, watchedAt: del(), rating: del(), ratingParts: del() })
+  return upsertItem(uid, m, { watched: false, watchedAt: del(), rating: del(), ratingParts: del(), ratingSource: del() })
 }
 
 /** Marca ou desmarca episódios de uma série como vistos (sem regras de avaliação; ver markEpisodes). */
@@ -213,7 +216,8 @@ export function rateSeason(
     seasonRatings: { [seasonKey(season)]: { parts, score, ratedAt: now() } },
     rating: seriesAuto(all),
     seriesAdjusted: del(),
-    ratingParts: del()
+    ratingParts: del(),
+    ratingSource: del()
   })
 }
 
@@ -221,12 +225,50 @@ export function rateSeason(
 export function adjustSeries(uid: string, m: ItemSnapshot, item: UserItem | null, value: number | null) {
   if (value == null) return upsertItem(uid, m, { seriesAdjusted: del(), rating: seriesAuto(item?.seasonRatings) ?? del() })
   const v = Math.round(Math.min(10, Math.max(0, value)) * 10) / 10
-  return upsertItem(uid, m, { seriesAdjusted: v, rating: v })
+  return upsertItem(uid, m, { seriesAdjusted: v, rating: v, ratingSource: del() })
 }
 
 /** Gosto ou não gosto rápido num episódio já visto (null tira). */
 export function setEpisodeLike(uid: string, m: ItemSnapshot, season: number, episode: number, v: 1 | -1 | null) {
   return upsertItem(uid, m, { epLikes: { [epKey(season, episode)]: v ?? del() } })
+}
+
+/* ---------- importar e exportar ---------- */
+
+/** Uma data (ISO) no formato de data guardada (Timestamp do Firestore ou equivalente de teste). */
+export const storedDate = (iso: string) => (isDemo() ? { __ts: Date.parse(iso) } : Timestamp.fromDate(new Date(iso)))
+export const storedNow = now
+export const storedDelete = del
+
+/** Escreve muitos itens de uma vez (importações e restauro), juntando aos dados que já existem. */
+export async function writeItems(uid: string, docs: { key: string; data: Record<string, unknown> }[]) {
+  if (isDemo()) return demo.upsertMany(docs.map((d) => [d.key, { ...d.data, updatedAt: now() }]))
+  for (let i = 0; i < docs.length; i += 400) {
+    const batch = writeBatch(must())
+    for (const d of docs.slice(i, i + 400)) batch.set(itemRef(uid, d.key), { ...d.data, updatedAt: serverTimestamp() }, { merge: true })
+    await batch.commit()
+  }
+}
+
+/** Todos os dados do utilizador, para a cópia de segurança. */
+export async function readAll(uid: string): Promise<{ items: UserItem[]; lists: (UserList & { entries: ListEntry[] })[] }> {
+  if (isDemo())
+    return {
+      items: demo.items<UserItem>(),
+      lists: demo.lists<UserList>().map((l) => ({ ...l, entries: demo.entries<ListEntry>(l.id) }))
+    }
+  const items = (await getDocs(itemsCol(uid))).docs.map((d) => ({ key: d.id, ...d.data() }) as UserItem)
+  const lists = await Promise.all(
+    (await getDocs(listsCol(uid))).docs.map(async (d) => ({
+      id: d.id,
+      name: '',
+      description: '',
+      count: 0,
+      ...d.data(),
+      entries: (await getDocs(entriesCol(uid, d.id))).docs.map((e) => ({ key: e.id, ...e.data() }) as ListEntry)
+    }))
+  )
+  return { items, lists: lists as (UserList & { entries: ListEntry[] })[] }
 }
 
 export async function createList(uid: string, name: string, description = '', extra: { ordered?: boolean; source?: string } = {}) {
