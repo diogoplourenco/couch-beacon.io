@@ -42,6 +42,7 @@ type Doc = Record<string, unknown>
 interface Store {
   items: Record<string, Doc>
   lists: Record<string, Doc & { entries: Record<string, Doc> }>
+  settings?: Doc
 }
 
 const listeners = new Set<() => void>()
@@ -98,6 +99,12 @@ export const demo = {
   upsertItem(key: string, patch: Doc) {
     const s = load()
     s.items[key] = merge(s.items[key] ?? {}, patch)
+    save(s)
+  },
+  /** Vários itens de uma vez (importações), com uma só escrita no armazenamento. */
+  upsertMany(entries: [string, Doc][]) {
+    const s = load()
+    for (const [key, patch] of entries) s.items[key] = merge(s.items[key] ?? {}, patch)
     save(s)
   },
   removeItem(key: string) {
@@ -162,6 +169,16 @@ export const demo = {
   },
   listsWith(key: string): Set<string> {
     return new Set(Object.entries(load().lists).filter(([, l]) => key in l.entries).map(([id]) => id))
+  },
+
+  settings<T>(): T | null {
+    const d = load().settings
+    return d ? revive<T>(d) : null
+  },
+  setSettings(patch: Doc) {
+    const s = load()
+    s.settings = merge(s.settings ?? {}, patch)
+    save(s)
   },
 
   /** Apaga todos os dados de teste deste browser. */

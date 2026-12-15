@@ -5,7 +5,7 @@ import WatchProviders from '../components/WatchProviders'
 import ShowProgress from '../components/ShowProgress'
 import SeriesRating from '../components/SeriesRating'
 import { CollectionCard, UniverseCard } from '../components/CollectionCard'
-import PosterCard from '../components/PosterCard'
+import Recommendations from '../components/Recommendations'
 import { universesFor } from '../lib/collections'
 import { details, img, type MediaType } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
@@ -98,16 +98,7 @@ export default function Detail({ type }: { type: MediaType }) {
         </section>
       )}
 
-      {m.recommendations.length > 0 && (
-        <section className="cast">
-          <h2>Se gostaste deste</h2>
-          <div className="row-scroll">
-            {m.recommendations.map((r) => (
-              <PosterCard key={`${r.mediaType}-${r.id}`} {...r} />
-            ))}
-          </div>
-        </section>
-      )}
+      {m.recommendations.length > 0 && <Recommendations items={m.recommendations} />}
     </article>
   )
 }

@@ -6,6 +6,7 @@ import { progressOf } from '../lib/progress'
 import { fmtScore, seriesAuto } from '../lib/rating'
 import { seasonComplete, seasonKey } from '../lib/series'
 import type { MediaDetail } from '../lib/tmdb'
+import { SOURCE_LABEL } from '../lib/importers'
 
 /**
  * Avaliação de uma série: a nota é a média das temporadas avaliadas.
@@ -47,7 +48,9 @@ export default function SeriesRating({ show }: { show: MediaDetail }) {
         <>
           <span className="rating-value">{fmtScore(score)}<span className="muted">/10</span></span>
           <span className="muted small">
-            {adjusted != null
+            {item?.ratingSource && adjusted != null
+              ? `Importada do ${SOURCE_LABEL[item.ratingSource as keyof typeof SOURCE_LABEL] ?? item.ratingSource}.`
+              : adjusted != null
               ? `Ajustada por ti (a média das temporadas é ${auto != null ? fmtScore(auto) : '–'}).`
               : `Média de ${rated.length} temporada${rated.length === 1 ? '' : 's'}.`}
           </span>
