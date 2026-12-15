@@ -20,6 +20,7 @@ import { db } from './firebase'
 import { useAuth } from './auth'
 import { demo, demoDelete, demoNow, isDemo } from './demo'
 import type { MediaSummary, MediaType } from './tmdb'
+import { scoreOf, type RatingParts } from './rating'
 
 /*
  * Modelo de dados (Firestore):
@@ -44,7 +45,8 @@ export interface UserItem extends ItemSnapshot {
   key: string
   inWatchlist: boolean
   watched: boolean
-  rating: number | null // 1..10
+  rating: number | null // 0..10, calculado a partir de ratingParts
+  ratingParts?: RatingParts
   watchedAt?: Timestamp | null
   addedAt?: Timestamp | null
   updatedAt?: Timestamp | null
@@ -109,25 +111,23 @@ export function setWatchlist(uid: string, m: ItemSnapshot, on: boolean) {
   return upsertItem(uid, m, on ? { inWatchlist: true, addedAt: now() } : { inWatchlist: false })
 }
 
-export function setWatched(uid: string, m: ItemSnapshot, on: boolean) {
-  // Marcar como visto tira da Watchlist; desmarcar apaga também o rating.
-  return upsertItem(
-    uid,
-    m,
-    on
-      ? { watched: true, watchedAt: now(), inWatchlist: false }
-      : { watched: false, watchedAt: del(), rating: del() }
-  )
+/**
+ * Marcar como visto obriga a avaliar: guarda as três respostas e a nota ponderada.
+ * Também serve para rever a avaliação de algo já visto (mantém a data em que foi visto).
+ */
+export function markWatched(uid: string, m: ItemSnapshot, parts: RatingParts, alreadyWatched = false) {
+  return upsertItem(uid, m, {
+    watched: true,
+    inWatchlist: false,
+    rating: scoreOf(parts),
+    ratingParts: parts,
+    ...(alreadyWatched ? {} : { watchedAt: now() })
+  })
 }
 
-export function setRating(uid: string, m: ItemSnapshot, rating: number | null) {
-  return upsertItem(
-    uid,
-    m,
-    rating == null
-      ? { rating: del() }
-      : { rating, watched: true, watchedAt: now(), inWatchlist: false }
-  )
+/** Desmarcar como visto apaga também a avaliação: só quem viu pode avaliar. */
+export function unmarkWatched(uid: string, m: ItemSnapshot) {
+  return upsertItem(uid, m, { watched: false, watchedAt: del(), rating: del(), ratingParts: del() })
 }
 
 /** Marca ou desmarca episódios de uma série como vistos. */
