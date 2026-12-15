@@ -11,11 +11,16 @@ import {
   type User
 } from 'firebase/auth'
 import { auth, firebaseConfigured } from './firebase'
+import { DEMO_ALLOWED, demoUser, isDemo, setDemo } from './demo'
 
 interface AuthState {
   user: User | null
   loading: boolean
   enabled: boolean
+  /** true quando a sessão é o utilizador de teste (dados só neste browser). */
+  demo: boolean
+  demoAllowed: boolean
+  loginDemo: () => void
   loginGoogle: () => Promise<void>
   loginEmail: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
@@ -31,8 +36,11 @@ function need() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(firebaseConfigured)
+  const [fbUser, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(firebaseConfigured && !isDemo())
+  const [demo, setDemoState] = useState(isDemo)
+  // O utilizador de teste é sempre o mesmo objeto, para os hooks não voltarem a subscrever.
+  const user = demo ? (demoUser as unknown as User) : fbUser
 
   useEffect(() => {
     if (!auth) return
@@ -45,7 +53,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     user,
     loading,
-    enabled: firebaseConfigured,
+    enabled: firebaseConfigured || DEMO_ALLOWED,
+    demo,
+    demoAllowed: DEMO_ALLOWED,
+    loginDemo: () => {
+      setDemo(true)
+      setDemoState(true)
+      setLoading(false)
+    },
     loginGoogle: async () => {
       await signInWithPopup(need(), new GoogleAuthProvider())
     },
@@ -63,6 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await sendPasswordResetEmail(need(), email)
     },
     logout: async () => {
+      if (demo) {
+        setDemo(false)
+        setDemoState(false)
+        return
+      }
       await signOut(need())
     }
   }

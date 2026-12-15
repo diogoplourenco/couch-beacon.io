@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useItems, useLists } from '../lib/library'
+import { demo as demoStore } from '../lib/demo'
 
 export default function Account() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading, logout, demo } = useAuth()
   const items = useItems()
   const lists = useLists()
   const nav = useNavigate()
@@ -32,7 +33,10 @@ export default function Account() {
         <div><strong>{lists?.length ?? '…'}</strong><span>listas</span></div>
       </div>
       <Link to="/stats" className="btn">Ver estatísticas e resumo do ano</Link>
-      <button className="btn ghost" onClick={async () => { await logout(); nav('/') }}>Terminar sessão</button>
+      {demo && (
+        <button className="btn ghost" onClick={() => demoStore.reset()}>Apagar dados de teste</button>
+      )}
+      <button className="btn ghost" onClick={async () => { await logout(); nav('/') }}>{demo ? 'Sair do modo de teste' : 'Terminar sessão'}</button>
     </div>
   )
 }

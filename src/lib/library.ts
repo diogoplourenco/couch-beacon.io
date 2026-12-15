@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { useAuth } from './auth'
+import { demo, demoDelete, demoNow, isDemo } from './demo'
 import type { MediaSummary, MediaType } from './tmdb'
 
 /*
@@ -78,6 +79,10 @@ export const snapshotOf = (m: WithExtras): ItemSnapshot => {
   return s
 }
 
+// Valores especiais que funcionam tanto no Firestore como no modo de teste.
+const now = () => (isDemo() ? demoNow() : serverTimestamp())
+const del = () => (isDemo() ? demoDelete() : deleteField())
+
 function must() {
   if (!db) throw new Error('Firestore não configurado.')
   return db
@@ -92,15 +97,16 @@ const entriesCol = (uid: string, id: string) => collection(must(), 'users', uid,
 /* ---------- ações ---------- */
 
 async function upsertItem(uid: string, m: ItemSnapshot, patch: Record<string, unknown>) {
+  if (isDemo()) return demo.upsertItem(itemKey(m.mediaType, m.tmdbId), { ...m, ...patch, updatedAt: now() })
   await setDoc(
     itemRef(uid, itemKey(m.mediaType, m.tmdbId)),
-    { ...m, ...patch, updatedAt: serverTimestamp() },
+    { ...m, ...patch, updatedAt: now() },
     { merge: true }
   )
 }
 
 export function setWatchlist(uid: string, m: ItemSnapshot, on: boolean) {
-  return upsertItem(uid, m, on ? { inWatchlist: true, addedAt: serverTimestamp() } : { inWatchlist: false })
+  return upsertItem(uid, m, on ? { inWatchlist: true, addedAt: now() } : { inWatchlist: false })
 }
 
 export function setWatched(uid: string, m: ItemSnapshot, on: boolean) {
@@ -109,8 +115,8 @@ export function setWatched(uid: string, m: ItemSnapshot, on: boolean) {
     uid,
     m,
     on
-      ? { watched: true, watchedAt: serverTimestamp(), inWatchlist: false }
-      : { watched: false, watchedAt: deleteField(), rating: deleteField() }
+      ? { watched: true, watchedAt: now(), inWatchlist: false }
+      : { watched: false, watchedAt: del(), rating: del() }
   )
 }
 
@@ -119,28 +125,31 @@ export function setRating(uid: string, m: ItemSnapshot, rating: number | null) {
     uid,
     m,
     rating == null
-      ? { rating: deleteField() }
-      : { rating, watched: true, watchedAt: serverTimestamp(), inWatchlist: false }
+      ? { rating: del() }
+      : { rating, watched: true, watchedAt: now(), inWatchlist: false }
   )
 }
 
 /** Marca ou desmarca episódios de uma série como vistos. */
 export function setEpisodesSeen(uid: string, m: ItemSnapshot, eps: { season: number; episode: number }[], on: boolean) {
   const seen: Record<string, unknown> = {}
-  for (const e of eps) seen[epKey(e.season, e.episode)] = on ? serverTimestamp() : deleteField()
+  for (const e of eps) seen[epKey(e.season, e.episode)] = on ? now() : del()
   return upsertItem(uid, m, { seen })
 }
 
 export async function createList(uid: string, name: string, description = '') {
+  if (isDemo()) return demo.createList(name.trim(), description)
   const ref = await addDoc(listsCol(uid), { name: name.trim(), description, count: 0, createdAt: serverTimestamp() })
   return ref.id
 }
 
-export function renameList(uid: string, id: string, name: string, description: string) {
+export async function renameList(uid: string, id: string, name: string, description: string) {
+  if (isDemo()) return demo.updateList(id, { name: name.trim(), description })
   return updateDoc(listRef(uid, id), { name: name.trim(), description })
 }
 
 export async function deleteList(uid: string, id: string) {
+  if (isDemo()) return demo.deleteList(id)
   const entries = await getDocs(entriesCol(uid, id))
   const batch = writeBatch(must())
   entries.forEach((e) => batch.delete(e.ref))
@@ -150,6 +159,7 @@ export async function deleteList(uid: string, id: string) {
 
 export async function setInList(uid: string, listId: string, m: ItemSnapshot, on: boolean) {
   const key = itemKey(m.mediaType, m.tmdbId)
+  if (isDemo()) return demo.setInList(listId, key, on ? { ...m, addedAt: now() } : null)
   const batch = writeBatch(must())
   const entry = doc(entriesCol(uid, listId), key)
   if (on) {
@@ -162,7 +172,8 @@ export async function setInList(uid: string, listId: string, m: ItemSnapshot, on
   await batch.commit()
 }
 
-export function removeItem(uid: string, key: string) {
+export async function removeItem(uid: string, key: string) {
+  if (isDemo()) return demo.removeItem(key)
   return deleteDoc(itemRef(uid, key))
 }
 
@@ -172,7 +183,13 @@ export function useItem(type: MediaType, id: number) {
   const { user } = useAuth()
   const [item, setItem] = useState<UserItem | null>(null)
   useEffect(() => {
-    if (!user || !db) return setItem(null)
+    if (!user) return setItem(null)
+    if (isDemo()) {
+      const read = () => setItem(demo.item<UserItem>(itemKey(type, id)))
+      read()
+      return demo.subscribe(read)
+    }
+    if (!db) return setItem(null)
     return onSnapshot(itemRef(user.uid, itemKey(type, id)), (s) =>
       setItem(s.exists() ? ({ key: s.id, ...s.data() } as UserItem) : null)
     )
@@ -184,7 +201,13 @@ export function useItems() {
   const { user } = useAuth()
   const [items, setItems] = useState<UserItem[] | null>(null)
   useEffect(() => {
-    if (!user || !db) return setItems(null)
+    if (!user) return setItems(null)
+    if (isDemo()) {
+      const read = () => setItems(demo.items<UserItem>())
+      read()
+      return demo.subscribe(read)
+    }
+    if (!db) return setItems(null)
     return onSnapshot(query(itemsCol(user.uid), orderBy('updatedAt', 'desc')), (s) =>
       setItems(s.docs.map((d) => ({ key: d.id, ...d.data() }) as UserItem))
     )
@@ -196,7 +219,13 @@ export function useLists() {
   const { user } = useAuth()
   const [lists, setLists] = useState<UserList[] | null>(null)
   useEffect(() => {
-    if (!user || !db) return setLists(null)
+    if (!user) return setLists(null)
+    if (isDemo()) {
+      const read = () => setLists(demo.lists<UserList>())
+      read()
+      return demo.subscribe(read)
+    }
+    if (!db) return setLists(null)
     return onSnapshot(query(listsCol(user.uid), orderBy('createdAt', 'desc')), (s) =>
       setLists(s.docs.map((d) => ({ id: d.id, name: '', description: '', count: 0, ...d.data() }) as UserList))
     )
@@ -209,7 +238,16 @@ export function useList(id: string) {
   const [list, setList] = useState<UserList | null | undefined>(undefined)
   const [entries, setEntries] = useState<ListEntry[] | null>(null)
   useEffect(() => {
-    if (!user || !db) return
+    if (!user) return
+    if (isDemo()) {
+      const read = () => {
+        setList(demo.list<UserList>(id))
+        setEntries(demo.entries<ListEntry>(id))
+      }
+      read()
+      return demo.subscribe(read)
+    }
+    if (!db) return
     const u1 = onSnapshot(listRef(user.uid, id), (s) =>
       setList(s.exists() ? ({ id: s.id, ...s.data() } as UserList) : null)
     )
@@ -230,8 +268,14 @@ export function useMembership(type: MediaType, id: number, lists: UserList[] | n
   const [ids, setIds] = useState<Set<string>>(new Set())
   const listIds = lists?.map((l) => l.id).join(',') ?? ''
   useEffect(() => {
-    if (!user || !db || !lists) return setIds(new Set())
+    if (!user || !lists) return setIds(new Set())
     const key = itemKey(type, id)
+    if (isDemo()) {
+      const read = () => setIds(demo.listsWith(key))
+      read()
+      return demo.subscribe(read)
+    }
+    if (!db) return setIds(new Set())
     const found = new Set<string>()
     const unsubs = lists.map((l) =>
       onSnapshot(doc(entriesCol(user.uid, l.id), key), (s) => {

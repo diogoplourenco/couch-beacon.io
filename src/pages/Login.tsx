@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authErrorMessage, useAuth } from '../lib/auth'
+import { firebaseConfigured } from '../lib/firebase'
 
 export default function Login() {
-  const { user, enabled, loginGoogle, loginEmail, register, resetPassword } = useAuth()
+  const { user, enabled, demoAllowed, loginDemo, loginGoogle, loginEmail, register, resetPassword } = useAuth()
   const [params] = useSearchParams()
   const next = params.get('next') || '/library'
   const nav = useNavigate()
@@ -19,6 +20,23 @@ export default function Login() {
   }, [user, next, nav])
 
   if (!enabled) return <p className="empty">O login ainda não está configurado (faltam as variáveis do Firebase).</p>
+
+  const demoBox = demoAllowed && (
+    <div className="demo-box">
+      <strong>Só queres experimentar?</strong>
+      <p className="small muted">Entra como utilizador de teste. Tudo funciona, mas os dados ficam guardados apenas neste browser.</p>
+      <button className="btn" onClick={loginDemo}>Entrar como utilizador de teste</button>
+    </div>
+  )
+
+  if (!firebaseConfigured)
+    return (
+      <div className="auth">
+        <h1>Entrar</h1>
+        <p className="muted">O login com Google e email ainda não está ligado nesta instalação.</p>
+        {demoBox}
+      </div>
+    )
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -92,6 +110,7 @@ export default function Login() {
           {mode === 'login' ? 'Criar conta' : 'Entrar'}
         </button>
       </p>
+      {demoBox}
       <p className="muted small">Sem conta podes explorar e procurar à vontade; a conta só serve para guardares a tua biblioteca.</p>
     </div>
   )

@@ -25,7 +25,7 @@ export default function Layout() {
 }
 
 function Shell() {
-  const { user, enabled } = useAuth()
+  const { user, enabled, demo, logout } = useAuth()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const nav = useNavigate()
@@ -71,6 +71,13 @@ function Shell() {
 
       {!tmdbConfigured && (
         <div className="banner">Falta configurar a chave TMDB (ver README). A app não consegue carregar conteúdos.</div>
+      )}
+
+      {demo && (
+        <div className="banner demo-banner">
+          Modo de teste: estás com o utilizador de teste e os dados ficam só neste browser.{' '}
+          <button className="linkish" onClick={logout}>Sair do modo de teste</button>
+        </div>
       )}
 
       <main className="content">
