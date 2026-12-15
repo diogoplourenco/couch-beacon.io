@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
 import { TrackingProvider, useTracking } from '../lib/tracking'
+import { useClassHistory } from '../lib/hero'
 import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
 
 function Bell() {
@@ -14,6 +15,12 @@ function Bell() {
       {n > 0 && <span className="dot">{n > 9 ? '9+' : n}</span>}
     </NavLink>
   )
+}
+
+/** Guarda no histórico a classe atual quando muda (não mostra nada). */
+function ClassHistory() {
+  useClassHistory()
+  return null
 }
 
 export default function Layout() {
@@ -68,6 +75,7 @@ function Shell() {
         </nav>
         {user && <span className="bell-mobile"><Bell /></span>}
       </header>
+      {user && <ClassHistory />}
 
       {!tmdbConfigured && (
         <div className="banner">Falta configurar a chave TMDB (ver README). A app não consegue carregar conteúdos.</div>

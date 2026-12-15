@@ -5,7 +5,7 @@ import { demo, isDemo } from './demo'
 import { db } from './firebase'
 
 /*
- * Preferências do utilizador: por agora, as plataformas de streaming que subscreve.
+ * Preferências do utilizador: as plataformas de streaming que subscreve e o histórico das classes.
  * Com sessão ficam em users/{uid}/settings/prefs (privado, como o resto);
  * sem sessão ficam só neste browser.
  */
@@ -15,6 +15,14 @@ export interface Prefs {
   providers: number[]
   /** Mostrar só o que está nas plataformas escolhidas, onde houver esse filtro. */
   onlyMine: boolean
+  /** Classes por onde o utilizador já passou, da mais antiga para a atual. */
+  classHistory?: ClassEntry[]
+}
+
+export interface ClassEntry {
+  key: string
+  name: string
+  since: string
 }
 
 const DEFAULTS: Prefs = { providers: [], onlyMine: true }
