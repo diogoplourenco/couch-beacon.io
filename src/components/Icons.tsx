@@ -56,3 +56,9 @@ export const IconDice = (p: P) => (
 export const IconChart = (p: P) => (
   <svg {...base(p)}><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></svg>
 )
+export const IconThumbUp = (p: P) => (
+  <svg {...base(p)}><path d="M7 11v9H4v-9z" /><path d="M7 11l4-7c1.4 0 2.3 1.1 2 2.5L12.5 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 16.9 20H7" /></svg>
+)
+export const IconThumbDown = (p: P) => (
+  <svg {...base(p)}><path d="M7 13V4H4v9z" /><path d="M7 13l4 7c1.4 0 2.3-1.1 2-2.5l-.5-3.5H18a2 2 0 0 0 2-2.3l-1.1-6A2 2 0 0 0 16.9 4H7" /></svg>
+)

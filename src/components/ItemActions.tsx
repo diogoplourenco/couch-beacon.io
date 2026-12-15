@@ -50,6 +50,8 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
   const [newName, setNewName] = useState('')
   const [rating, setRatingOpen] = useState(false)
   const snap = snapshotOf(media)
+  // Nas séries, vê-se e avalia-se por temporada (ver SeriesRating e a página da temporada).
+  const isTv = media.mediaType === 'tv'
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true)
@@ -84,20 +86,20 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
         >
           {item?.inWatchlist ? <><IconCheck width={18} height={18} /> Na Watchlist</> : <><IconPlus width={18} height={18} /> Watchlist</>}
         </button>
-        <button
+        {!isTv && <button
           className={`btn ${item?.watched ? 'active' : ''}`}
           disabled={busy}
           title={item?.watched ? 'Desmarcar como visto (apaga a avaliação)' : undefined}
           onClick={() => (item?.watched ? run(() => unmarkWatched(uid, snap)) : setRatingOpen(true))}
         >
           <IconEye width={18} height={18} /> {item?.watched ? 'Visto' : 'Marcar como visto'}
-        </button>
+        </button>}
         <button className={`btn ${member.size ? 'active' : ''}`} onClick={() => setShowLists((v) => !v)}>
           <IconList width={18} height={18} /> Listas{member.size ? ` (${member.size})` : ''}
         </button>
       </div>
 
-      <div className="rating-box">
+      {!isTv && <div className="rating-box">
         <span className="label">A tua avaliação</span>
         {item?.watched && item.rating != null ? (
           <>
@@ -118,7 +120,7 @@ function SignedInActions({ media, uid }: { media: MediaSummary; uid: string }) {
         ) : (
           <span className="muted small">Só podes avaliar depois de marcares como visto.</span>
         )}
-      </div>
+      </div>}
 
       {rating && (
         <RatingWizard

@@ -130,3 +130,20 @@
 .save-lists-panel p { margin: .2rem 0 0; }
 .save-lists-msg { margin: 0; color: var(--ok); }
 .save-lists-guest { margin-top: 1rem; }
+
+/* ---------- avaliação de séries ---------- */
+.series-rating { margin: 0 0 1.4rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); max-width: 640px; }
+.season-rating { margin: 0 0 1.6rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); max-width: 820px; }
+.series-rating .season-scores { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .35rem; flex-basis: 100%; }
+.season-scores li { padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+.season-scores a { color: var(--muted); }
+.season-scores strong { color: var(--fg); font-weight: 600; }
+.to-rate { margin: 0; flex-basis: 100%; color: var(--muted); }
+.adjust { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; flex-basis: 100%; }
+.adjust-value { font-family: var(--serif); font-size: 1.6rem; min-width: 3ch; text-align: center; color: var(--accent); }
+.ep-meta { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.ep-likes { display: inline-flex; gap: .3rem; }
+.ep-like { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: all .15s; }
+.ep-like:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.ep-like.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.ep-like.down.on { background: var(--bg3); border-color: var(--fg); color: var(--fg); }

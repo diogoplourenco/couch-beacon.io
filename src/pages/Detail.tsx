@@ -3,6 +3,7 @@ import ItemActions from '../components/ItemActions'
 import Trailer from '../components/Trailer'
 import WatchProviders from '../components/WatchProviders'
 import ShowProgress from '../components/ShowProgress'
+import SeriesRating from '../components/SeriesRating'
 import { CollectionCard, UniverseCard } from '../components/CollectionCard'
 import PosterCard from '../components/PosterCard'
 import { universesFor } from '../lib/collections'
@@ -45,6 +46,7 @@ export default function Detail({ type }: { type: MediaType }) {
           </div>
           <ItemActions media={m} />
           {type === 'tv' && <ShowProgress show={m} />}
+          {type === 'tv' && <SeriesRating show={m} />}
           {m.overview && <p className="overview">{m.overview}</p>}
           {m.trailerKey && <Trailer youtubeKey={m.trailerKey} title={m.title} />}
         </div>
