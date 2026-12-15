@@ -5,6 +5,7 @@ import { Row } from '../components/Grid'
 import { IconArrow } from '../components/Icons'
 import { img, popular, tmdbConfigured, trending, type MediaSummary } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
+import ForYou from '../components/ForYou'
 
 function Hero({ items }: { items: MediaSummary[] }) {
   // Escolhe um dos cinco primeiros com imagem de fundo, para a capa variar entre visitas.
@@ -55,6 +56,7 @@ export default function Home() {
     <>
       {trend.data && <Hero items={trend.data} />}
       <div className="rows">
+        <ForYou />
         <RowOf title="Em tendência" {...trend} />
         <Section title="Filmes populares" load={() => popular('movie')} />
         <Section title="Séries populares" load={() => popular('tv')} />

@@ -1,6 +1,17 @@
-import { defineConfig, loadEnv } from 'vite'
+import { readFileSync } from 'node:fs'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+
+/** Copia os scripts do Firebase usados pelo service worker dos avisos push (sem depender de um CDN). */
+const firebaseSwScripts = (): Plugin => ({
+  name: 'firebase-sw-scripts',
+  apply: 'build',
+  generateBundle() {
+    for (const f of ['firebase-app-compat.js', 'firebase-messaging-compat.js'])
+      this.emitFile({ type: 'asset', fileName: `fcm/${f}`, source: readFileSync(`node_modules/firebase/${f}`, 'utf8') })
+  }
+})
 
 // GitHub Pages serve a app em /<nome-do-repo>/. Ajusta com VITE_BASE se o repo tiver outro nome.
 export default defineConfig(({ mode }) => {
@@ -11,6 +22,7 @@ export default defineConfig(({ mode }) => {
     build: { chunkSizeWarningLimit: 1200 },
     plugins: [
       react(),
+      firebaseSwScripts(),
       VitePWA({
         registerType: 'autoUpdate',
         pwaAssets: { config: true, overrideManifestIcons: true },
@@ -27,6 +39,9 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: 'index.html',
+          // O service worker dos avisos push e os seus scripts não entram na cache da app.
+          globIgnores: ['fcm/**', 'firebase-messaging-sw.js'],
+          navigateFallbackDenylist: [/\/fcm\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,

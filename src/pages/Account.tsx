@@ -33,6 +33,9 @@ export default function Account() {
         <div><strong>{lists?.length ?? '…'}</strong><span>listas</span></div>
       </div>
       <Link to="/stats" className="btn">Ver estatísticas e resumo do ano</Link>
+      <Link to="/recap" className="btn ghost">Retrospetiva do ano</Link>
+      <Link to="/platforms" className="btn ghost">As minhas plataformas</Link>
+      <Link to="/data" className="btn ghost">Importar e exportar dados</Link>
       {demo && (
         <button className="btn ghost" onClick={() => demoStore.reset()}>Apagar dados de teste</button>
       )}

@@ -7,6 +7,9 @@ import Season from './pages/Season'
 import Library from './pages/Library'
 import ListPage from './pages/ListPage'
 import Login from './pages/Login'
+import DataPage from './pages/DataPage'
+import Recap from './pages/Recap'
+import Platforms from './pages/Platforms'
 import Account from './pages/Account'
 import Collections from './pages/Collections'
 import { CollectionPage, UniversePage } from './pages/CollectionPage'
@@ -36,6 +39,10 @@ export default function App() {
         <Route path="lists/:id" element={<ListPage />} />
         <Route path="login" element={<Login />} />
         <Route path="account" element={<Account />} />
+        <Route path="data" element={<DataPage />} />
+        <Route path="platforms" element={<Platforms />} />
+        <Route path="recap" element={<Recap />} />
+        <Route path="recap/:year" element={<Recap />} />
         <Route path="*" element={<p className="empty">Página não encontrada.</p>} />
       </Route>
     </Routes>
