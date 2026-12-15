@@ -202,3 +202,35 @@
 .critic li { display: grid; grid-template-columns: 140px 1fr 3ch; align-items: center; gap: .8rem; }
 .recap-season .event { max-width: 560px; }
 .recap-share { margin: 2rem 0; }
+
+/* ---------- classe e níveis ---------- */
+.hero-page { max-width: 920px; }
+.sigil { flex: none; display: grid; place-items: center; background: var(--bg2); border: 2px solid var(--accent); color: var(--accent); font-family: var(--serif); font-weight: 700; clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); }
+.sigil span { transform: translateY(-6%); }
+.sigil-sm { width: 40px; height: 46px; font-size: 1.3rem; border-width: 0; background: #2a2114; }
+.sigil-md { width: 64px; height: 74px; font-size: 2rem; }
+.sigil-lg { width: 108px; height: 124px; font-size: 3.6rem; background: #2a2114; }
+.class-card { display: flex; align-items: center; gap: 1.6rem; margin: 1.4rem 0 2rem; }
+.class-card h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; margin: .2rem 0 .5rem; }
+.class-card .lead { margin: 0; }
+@media (max-width: 560px) { .class-card { flex-direction: column; align-items: flex-start; } }
+.levels-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.level-box { display: grid; gap: .45rem; align-content: start; padding: 1.1rem 1.2rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg2); }
+.level-box .label { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
+.level-num { font-family: var(--serif); font-size: 2.8rem; line-height: 1; color: var(--accent); }
+.level-num .muted { font-size: 1.1rem; font-weight: 400; }
+.lvl-bar { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; }
+.lvl-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.user-title { color: var(--fg); font-weight: 600; }
+.hero-block { margin: 2.4rem 0; }
+.hero-block h2 { display: flex; align-items: baseline; gap: .8rem; }
+.hero-block h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.hero-block .hbars li:not(.in-class) .hbar { background: var(--bg3); }
+.hero-block .hbars li:not(.in-class) .hbar-label { color: var(--muted); }
+.class-history { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; max-width: 620px; }
+.class-history li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem .8rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg2); }
+.class-history li.past { background: transparent; color: var(--muted); }
+.how ul { padding-left: 1.1rem; display: grid; gap: .4rem; line-height: 1.5; max-width: 70ch; }
+.class-mini { display: flex; align-items: center; gap: .9rem; padding: .75rem 1rem; margin: 0 0 1.2rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg2); color: var(--fg); max-width: 560px; transition: border-color .15s; }
+.class-mini:hover { border-color: var(--accent); }
+.class-mini > span { display: grid; gap: .1rem; }
