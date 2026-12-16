@@ -31,8 +31,8 @@ export default defineConfig(({ mode }) => {
           short_name: 'Couch Beacon',
           description: 'Descobre, guarda e classifica filmes e séries.',
           lang: 'pt-PT',
-          theme_color: '#0f0e0d',
-          background_color: '#0f0e0d',
+          theme_color: '#140f0a',
+          background_color: '#120e0a',
           display: 'standalone',
           start_url: base,
           scope: base
@@ -43,6 +43,16 @@ export default defineConfig(({ mode }) => {
           globIgnores: ['fcm/**', 'firebase-messaging-sw.js'],
           navigateFallbackDenylist: [/\/fcm\//],
           runtimeCaching: [
+            {
+              // Letras do tema (Cinzel e Alegreya), para a app manter o aspeto sem rede.
+              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'fonts',
+                expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] }
+              }
+            },
             {
               urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
               handler: 'CacheFirst',

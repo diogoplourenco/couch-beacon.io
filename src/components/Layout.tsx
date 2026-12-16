@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
 import { TrackingProvider, useTracking } from '../lib/tracking'
 import { useClassHistory } from '../lib/hero'
+import UserBadge from './UserBadge'
 import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
 
 function Bell() {
@@ -66,8 +67,8 @@ function Shell() {
           <NavLink to="/library">Biblioteca</NavLink>
           {user && <Bell />}
           {user ? (
-            <NavLink to="/account" className="avatar" title={user.email ?? ''}>
-              {user.photoURL ? <img src={user.photoURL} alt="" /> : (user.displayName || user.email || '?')[0].toUpperCase()}
+            <NavLink to="/account" className="avatar-link" title={user.email ?? ''} aria-label="Conta">
+              <UserBadge user={user} size={32} />
             </NavLink>
           ) : enabled ? (
             <NavLink to="/login" className="btn small">Entrar</NavLink>
@@ -97,7 +98,7 @@ function Shell() {
         <NavLink to="/tonight"><IconDice /><span>Hoje</span></NavLink>
         <NavLink to="/collections"><IconStack /><span>Coleções</span></NavLink>
         <NavLink to="/library"><IconShelf /><span>Biblioteca</span></NavLink>
-        <NavLink to={user ? '/account' : '/login'}><IconUser /><span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
+        <NavLink to={user ? '/account' : '/login'}>{user ? <UserBadge user={user} size={22} /> : <IconUser />}<span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
       </nav>
 
       <footer className="footer">

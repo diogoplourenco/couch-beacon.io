@@ -4,6 +4,7 @@ import { useItems, useLists } from '../lib/library'
 import { demo as demoStore } from '../lib/demo'
 import { useHero } from '../lib/hero'
 import { ClassSigil } from './HeroPage'
+import UserBadge from '../components/UserBadge'
 
 export default function Account() {
   const { user, loading, logout, demo } = useAuth()
@@ -22,7 +23,7 @@ export default function Account() {
   return (
     <div className="account">
       <div className="profile">
-        {user.photoURL ? <img src={user.photoURL} alt="" className="avatar big" /> : <div className="avatar big">{(user.displayName || user.email || '?')[0].toUpperCase()}</div>}
+        <UserBadge user={user} size={76} />
         <div>
           <h1>{user.displayName || 'Sem nome'}</h1>
           <p className="muted">{user.email}</p>
