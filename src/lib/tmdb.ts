@@ -542,3 +542,38 @@ export async function genreNames(): Promise<Map<number, string>> {
   localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: [...map] }))
   return map
 }
+
+/* ---------- pesquisa com filtros ---------- */
+
+/** Resultado de pesquisa com o que é preciso para filtrar e ordenar no browser. */
+export interface SearchHit extends MediaSummary {
+  genreIds: number[]
+  popularity: number
+  voteCount: number
+}
+
+const toHit = (r: Raw, t?: MediaType): SearchHit | null => {
+  const s = toSummary(r, t)
+  return s ? { ...s, genreIds: (r.genre_ids ?? []) as number[], popularity: r.popularity ?? 0, voteCount: r.vote_count ?? 0 } : null
+}
+
+/** Pesquisa por texto em várias páginas de uma vez (até `pages`), para os filtros terem por onde escolher. */
+export async function searchHits(query: string, pages = 3): Promise<SearchHit[]> {
+  const first = await get<{ results: Raw[]; total_pages: number }>(`/search/multi`, { query, page: 1, include_adult: 'false' })
+  const more = await Promise.all(
+    Array.from({ length: Math.min(pages, first.total_pages ?? 1) - 1 }, (_, i) =>
+      get<{ results: Raw[] }>(`/search/multi`, { query, page: i + 2, include_adult: 'false' }).catch(() => ({ results: [] as Raw[] }))
+    )
+  )
+  const seen = new Set<string>()
+  return [first, ...more]
+    .flatMap((d) => d.results ?? [])
+    .map((r) => toHit(r))
+    .filter((h): h is SearchHit => !!h && !seen.has(`${h.mediaType}_${h.id}`) && !!seen.add(`${h.mediaType}_${h.id}`))
+}
+
+/** Explorar sem texto: uma página do /discover com os parâmetros dados. */
+export async function discoverHits(type: MediaType, params: Record<string, string | number>, page = 1) {
+  const d = await get<{ results: Raw[]; total_pages: number }>(`/discover/${type}`, { include_adult: 'false', page, ...params })
+  return { results: (d.results ?? []).map((r) => toHit(r, type)).filter(Boolean) as SearchHit[], totalPages: d.total_pages ?? 1 }
+}

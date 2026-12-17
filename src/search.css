@@ -1,0 +1,11 @@
+/* Filtros da pesquisa */
+.search-filters { margin: -.6rem 0 1.4rem; padding: .7rem .9rem; border: 1px solid var(--frame-line); border-radius: var(--radius); background: rgba(14,11,8,.55); }
+.search-filters .filters { margin: .35rem 0; }
+.filter-selects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: .5rem 0; }
+.filter-selects label { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.filter-selects label > span { font-family: var(--serif); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.filter-selects select { width: 100%; padding: .45rem .6rem; color: var(--fg); border: 1px solid var(--frame-line); font: inherit; font-size: .9rem; }
+.filter-selects select:focus { outline: none; border-color: var(--bronze); }
+.results-count { margin: -.4rem 0 .8rem; }
+.load-more { display: flex; justify-content: center; margin: 1.6rem 0 .5rem; }
+@media (max-width: 760px) { .filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
