@@ -55,7 +55,7 @@ function Shell() {
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand">
-          <img src="favicon.svg" alt="" width={30} height={30} />
+          <img src="pwa-64x64.png" alt="" width={30} height={30} />
           <span>Couch<em>Beacon</em></span>
         </Link>
         <form className="search" onSubmit={submit} role="search">

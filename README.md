@@ -6,7 +6,7 @@ PWA para descobrir, guardar e classificar filmes e séries, com dados do [TMDB](
 - **Com login (Google ou email/password):** Watchlist, listas personalizadas, marcar como visto e dar rating (1 a 10).
 - Instalável no telemóvel/desktop e com cache offline de imagens e respostas do TMDB.
 
-Stack: React + TypeScript + Vite, `vite-plugin-pwa` (ícones gerados no build a partir de `public/favicon.svg`),
+Stack: React + TypeScript + Vite, `vite-plugin-pwa` (ícones gerados no build a partir de `public/icon.png`),
 Firebase Auth + Firestore. Alojamento em GitHub Pages.
 
 ## Correr localmente
