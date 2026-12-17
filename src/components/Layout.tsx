@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '../lib/auth'
 import { tmdbConfigured } from '../lib/tmdb'
 import { TrackingProvider, useTracking } from '../lib/tracking'
-import { useClassHistory } from '../lib/hero'
+import { useClassHistory, useHero } from '../lib/hero'
+import { useClassAccent } from '../lib/classColor'
 import UserBadge from './UserBadge'
 import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
 
@@ -21,6 +22,13 @@ function Bell() {
 /** Guarda no histórico a classe atual quando muda (não mostra nada). */
 function ClassHistory() {
   useClassHistory()
+  return null
+}
+
+/** Pinta os estandartes da app com a cor da classe (não mostra nada). */
+function ClassAccent() {
+  const hero = useHero()
+  useClassAccent(hero?.heroClass?.genres[2])
   return null
 }
 
@@ -77,6 +85,7 @@ function Shell() {
         {user && <span className="bell-mobile"><Bell /></span>}
       </header>
       {user && <ClassHistory />}
+      <ClassAccent />
 
       {!tmdbConfigured && (
         <div className="banner">Falta configurar a chave TMDB (ver README). A app não consegue carregar conteúdos.</div>

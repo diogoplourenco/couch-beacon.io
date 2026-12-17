@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { GENRE_ORDER, type GenreId } from '../lib/classData'
+import { FIELD } from '../lib/classColor'
 
 /*
  * Emblema da classe, gerado em SVG por camadas:
@@ -34,28 +35,6 @@ const BODIES = [
 const shapeOf = (g: GenreId) => {
   const i = GENRE_ORDER.indexOf(g)
   return TOPS[Math.floor(i / 6) % 3].d + ' ' + BODIES[i % 6]
-}
-
-/** Cor do campo (3.º género): tons sóbrios, de brasão. */
-const FIELD: Record<GenreId, string> = {
-  drama: '#7a2e2e',
-  comedia: '#9a6b1f',
-  acao: '#8c3b1f',
-  thriller: '#2f4a3a',
-  aventura: '#46613c',
-  crime: '#3a3a44',
-  scifi: '#2c4a5c',
-  fantasia: '#4d4a2a',
-  terror: '#2a2424',
-  misterio: '#34405a',
-  romance: '#8a3a4e',
-  animacao: '#a0562a',
-  familia: '#5a6a3a',
-  documentario: '#5a5246',
-  historia: '#6b5a3a',
-  guerra: '#4a4e3a',
-  musica: '#6a3a2a',
-  faroeste: '#8a5a32'
 }
 
 /** Padrões sobre o campo (também do 3.º género). */

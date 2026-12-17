@@ -1,46 +1,48 @@
 /*
  * Paleta com três papéis (depois de theme-rpg.css e quests.css):
  *  - ouro: só recompensas (níveis, Quests concluídas, botão principal, avaliações);
- *  - vinho: a cor de estandarte (topo, separadores, abas, títulos pequenos);
+ *  - cor da classe: a cor de estandarte (topo, separadores, abas, títulos pequenos),
+ *    vinda do brasão do utilizador (--cls*, postas por useClassAccent); sem classe fica bronze;
  *  - esmeralda: o que já está feito (títulos vistos, episódios vistos).
  * O resto (molduras, ornamentos) desce para bronze apagado.
  */
 :root {
   --bronze: #8a6a45;
   --bronze-lo: #5a4430;
-  --wine: #7d1f27;
-  --wine-hi: #c25a4f;
-  --wine-lo: #4a1218;
+  --cls: #8a6a45;
+  --cls-hi: #c9a06c;
+  --cls-lo: #2c2116;
+  --cls-soft: #e8d5b8;
   --emerald: #2f7a55;
   --emerald-hi: #6fbf8f;
   --frame-line: #4a3a28;
 }
 
-/* --- vinho: estandartes, separadores e abas --- */
-.topbar { border-bottom: 3px double var(--wine); box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 -1px 0 rgba(194,90,79,.18); }
-@media (max-width: 760px) { .bottomnav { border-top: 3px double var(--wine); } }
-.banner { background: linear-gradient(#3b1418, #2a0e11); border-bottom-color: var(--wine); color: #e9b9a6; }
-.banner .linkish { color: #f0c9b5; }
-.eyebrow { color: var(--wine-hi); }
-.eyebrow::before { background: linear-gradient(90deg, transparent, var(--wine-hi)); }
-.eyebrow::after { background: linear-gradient(90deg, var(--wine-hi), transparent); }
-.topnav a.active { color: var(--fg); border-color: var(--wine-hi); }
-.bottomnav a.active { color: var(--wine-hi); }
+/* --- cor da classe: estandartes, separadores e abas --- */
+.topbar { border-bottom: 3px double var(--cls); box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 -1px 0 color-mix(in srgb, var(--cls-hi) 18%, transparent); }
+@media (max-width: 760px) { .bottomnav { border-top: 3px double var(--cls); } }
+.banner { background: linear-gradient(color-mix(in srgb, var(--cls-lo) 85%, #1a120c), color-mix(in srgb, var(--cls-lo) 60%, #120d09)); border-bottom-color: var(--cls); color: var(--cls-soft); }
+.banner .linkish { color: var(--cls-soft); }
+.eyebrow { color: var(--cls-hi); }
+.eyebrow::before { background: linear-gradient(90deg, transparent, var(--cls-hi)); }
+.eyebrow::after { background: linear-gradient(90deg, var(--cls-hi), transparent); }
+.topnav a.active { color: var(--fg); border-color: var(--cls-hi); }
+.bottomnav a.active { color: var(--cls-hi); }
 .tabs { border-bottom-color: var(--bronze-lo); }
-.tabs button.on { color: var(--fg); border-color: var(--wine-hi); }
-.chip.on { border-color: var(--wine-hi); color: #f0c9b5; background: rgba(125,31,39,.22); }
+.tabs button.on { color: var(--fg); border-color: var(--cls-hi); }
+.chip.on { border-color: var(--cls-hi); color: var(--cls-soft); background: color-mix(in srgb, var(--cls) 22%, transparent); }
 .row h2::after, .seasons h2::after, .cast h2::after, .hero-block h2::after {
   background:
     var(--diamond) left center / 14px 14px no-repeat,
-    linear-gradient(90deg, var(--wine), rgba(125,31,39,.25) 70%, transparent) 18px center / calc(100% - 18px) 1px no-repeat;
+    linear-gradient(90deg, var(--cls), color-mix(in srgb, var(--cls) 25%, transparent) 70%, transparent) 18px center / calc(100% - 18px) 1px no-repeat;
 }
 .page-title::after {
   background:
     var(--diamond) left center / 14px 14px no-repeat,
-    linear-gradient(90deg, var(--wine), transparent) 18px center / calc(100% - 18px) 1px no-repeat;
+    linear-gradient(90deg, var(--cls), transparent) 18px center / calc(100% - 18px) 1px no-repeat;
 }
-.class-card { border-top: 3px solid var(--wine) !important; }
-.bell .dot { background: var(--wine-hi); color: #fff4ec; }
+.class-card { border-top: 3px solid var(--cls) !important; }
+.bell .dot { background: var(--cls); color: #fff4ec; }
 
 /* --- bronze: molduras, botões secundários e ornamentos deixam de ser ouro --- */
 .btn:hover:not(:disabled) { border-color: var(--bronze); color: var(--fg); }
@@ -49,8 +51,8 @@
 .card:hover .poster { outline-color: var(--bronze); box-shadow: 0 0 0 1px var(--bronze-lo), 0 8px 22px rgba(0,0,0,.55); }
 .detail-poster { border-color: var(--bronze); }
 .meta span + span::before { color: var(--bronze); }
-.overview::first-letter { color: var(--wine-hi); }
-.hero-overview::first-letter { color: var(--wine-hi); }
+.overview::first-letter { color: var(--cls-hi); }
+.hero-overview::first-letter { color: var(--cls-hi); }
 input:focus, textarea:focus { border-color: var(--bronze); box-shadow: inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 2px rgba(138,106,69,.25); }
 .hbars li:hover .hbar { filter: brightness(1.1); }
 a { color: #d9a77a; }
