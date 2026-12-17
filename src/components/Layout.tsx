@@ -6,7 +6,8 @@ import { TrackingProvider, useTracking } from '../lib/tracking'
 import { useClassHistory, useHero } from '../lib/hero'
 import { useClassAccent } from '../lib/classColor'
 import UserBadge from './UserBadge'
-import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconStack, IconUser } from './Icons'
+import '../search.css'
+import { IconBell, IconCompass, IconDice, IconSearch, IconShelf, IconSliders, IconStack, IconUser } from './Icons'
 
 function Bell() {
   const { unread } = useTracking()
@@ -67,9 +68,19 @@ function Shell() {
             onChange={(e) => setQ(e.target.value)}
             aria-label="Procurar"
           />
+          <button
+            type="button"
+            className="search-filter-btn"
+            title="Filtros e explorar"
+            aria-label="Filtros e explorar"
+            onClick={() => nav(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search?explorar=1')}
+          >
+            <IconSliders width={18} height={18} />
+          </button>
         </form>
         <nav className="topnav">
           <NavLink to="/" end>Descobrir</NavLink>
+          <NavLink to="/search?explorar=1">Explorar</NavLink>
           <NavLink to="/tonight">O que vejo hoje?</NavLink>
           <NavLink to="/collections">Quests</NavLink>
           <NavLink to="/library">Biblioteca</NavLink>

@@ -9,3 +9,12 @@
 .results-count { margin: -.4rem 0 .8rem; }
 .load-more { display: flex; justify-content: center; margin: 1.6rem 0 .5rem; }
 @media (max-width: 760px) { .filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Atalho para os filtros dentro da barra de pesquisa do topo */
+.search input[type='search'] { padding-right: 2.6rem; }
+.search-filter-btn {
+  position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--muted); cursor: pointer;
+}
+.search-filter-btn:hover, .search-filter-btn:focus-visible { color: var(--fg); border-color: var(--bronze); outline: none; }

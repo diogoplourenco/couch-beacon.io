@@ -62,3 +62,6 @@ export const IconThumbUp = (p: P) => (
 export const IconThumbDown = (p: P) => (
   <svg {...base(p)}><path d="M7 13V4H4v9z" /><path d="M7 13l4 7c1.4 0 2.3-1.1 2-2.5l-.5-3.5H18a2 2 0 0 0 2-2.3l-1.1-6A2 2 0 0 0 16.9 4H7" /></svg>
 )
+export const IconSliders = (p: P) => (
+  <svg {...base(p)}><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+)
