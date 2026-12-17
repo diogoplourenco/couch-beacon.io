@@ -17,6 +17,18 @@ export interface Prefs {
   onlyMine: boolean
   /** Classes por onde o utilizador já passou, da mais antiga para a atual. */
   classHistory?: ClassEntry[]
+  /** Quests (sagas e universos) que o utilizador juntou à Biblioteca. */
+  quests?: SavedQuest[]
+}
+
+export interface SavedQuest {
+  /** `collection:123` ou `universe:mcu` */
+  key: string
+  name: string
+  art: string | null
+  /** Cópia dos títulos para mostrar o progresso sem ir ao TMDB; atualiza-se ao abrir a Quest. */
+  parts: { id: number; mediaType: 'movie' | 'tv'; date: string }[]
+  addedAt: string
 }
 
 export interface ClassEntry {

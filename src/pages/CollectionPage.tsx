@@ -8,6 +8,7 @@ import { useAsync } from '../lib/useAsync'
 import { itemKey } from '../lib/library'
 import { questProgress, useWatchedKeys } from '../lib/quests'
 import QuestProgress from '../components/QuestProgress'
+import QuestToggle from '../components/QuestToggle'
 
 function OrderedGrid({ items, watched }: { items: MediaSummary[]; watched: Set<string> | null }) {
   const today = new Date().toISOString().slice(0, 10)
@@ -52,6 +53,9 @@ export function CollectionPage() {
     <div className="collection">
       <Header eyebrow="Quest · Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length}>
         {watched && <QuestProgress p={questProgress(data.parts, watched)} />}
+        <div className="quest-actions">
+          <QuestToggle questKey={`collection:${data.id}`} name={data.name} art={data.backdropPath ?? data.posterPath} items={data.parts} />
+        </div>
         <SaveToLists name={data.name} items={data.parts} source={`collection:${data.id}`} />
       </Header>
       <OrderedGrid items={data.parts} watched={watched} />
@@ -69,6 +73,9 @@ export function UniversePage() {
     <div className="collection">
       <Header eyebrow="Quest · Universo de filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0}>
         {watched && data && <QuestProgress p={questProgress(data, watched)} />}
+        <div className="quest-actions">
+          <QuestToggle questKey={`universe:${u.slug}`} name={u.name} art={art ?? null} items={data} />
+        </div>
         <SaveToLists name={u.name} items={data} source={`universe:${u.slug}`} />
       </Header>
       {loading && <p className="muted">A juntar o universo…</p>}

@@ -5,7 +5,10 @@ import PosterCard from '../components/PosterCard'
 import { useAuth } from '../lib/auth'
 import { IconChart } from '../components/Icons'
 import { createList, useList, useLists, type UserList } from '../lib/library'
-import { seenCount, useWatchedKeys } from '../lib/quests'
+import { questProgress, seenCount, useSavedQuests, useWatchedKeys } from '../lib/quests'
+import QuestProgress from '../components/QuestProgress'
+import { img } from '../lib/tmdb'
+import '../collections.css'
 import { epLabel, progressOf } from '../lib/progress'
 import { isFollowing, useTracking } from '../lib/tracking'
 
@@ -13,6 +16,7 @@ const TABS = [
   { id: 'watchlist', label: 'Watchlist' },
   { id: 'following', label: 'A acompanhar' },
   { id: 'watched', label: 'Vistos' },
+  { id: 'quests', label: 'Quests' },
   { id: 'lists', label: 'Side-Quests' }
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -45,7 +49,7 @@ export default function Library() {
           </button>
         ))}
       </div>
-      {tab === 'lists' ? <Lists uid={user.uid} /> : tab === 'following' ? <Following /> : <Items tab={tab} />}
+      {tab === 'lists' ? <Lists uid={user.uid} /> : tab === 'quests' ? <Quests /> : tab === 'following' ? <Following /> : <Items tab={tab} />}
     </div>
   )
 }
@@ -83,7 +87,7 @@ function Following() {
   )
 }
 
-function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following'> }) {
+function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following' | 'quests'> }) {
   const { items } = useTracking()
   const [kind, setKind] = useState<'all' | 'movie' | 'tv'>('all')
   if (!items) return <p className="muted">A carregar…</p>
@@ -115,6 +119,47 @@ function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following'> }) {
           ))}
         </Grid>
       )}
+    </>
+  )
+}
+
+/** Quests aceites: só se acompanham, o conteúdo não se edita. */
+function Quests() {
+  const { quests, ready } = useSavedQuests()
+  const watched = useWatchedKeys()
+  if (!ready || !watched) return <p className="muted">A carregar…</p>
+  if (!quests.length)
+    return (
+      <p className="empty">
+        Ainda não aceitaste nenhuma Quest. Abre uma saga ou universo em <Link to="/collections">Quests</Link> e carrega em “Aceitar Quest”.
+      </p>
+    )
+  const rows = quests.map((q) => ({ q, p: questProgress(q.parts, watched) }))
+  // Em curso primeiro, concluídas no fim.
+  rows.sort((a, b) => Number(a.p.complete) - Number(b.p.complete))
+  const done = rows.filter((r) => r.p.complete).length
+  return (
+    <>
+      <p className="muted">
+        {quests.length} Quest{quests.length === 1 ? '' : 's'} · {done} concluída{done === 1 ? '' : 's'}. O conteúdo das Quests é fixo: só acompanhas o progresso.
+      </p>
+      <div className="coll-grid">
+        {rows.map(({ q, p }) => {
+          const [kind, ref] = q.key.split(':')
+          const art = img(q.art, 'w780')
+          return (
+            <Link key={q.key} to={`/${kind}/${ref}`} className={`coll-card${p.complete ? ' complete' : ''}`}>
+              {art ? <img src={art} alt="" loading="lazy" /> : <div className="coll-fallback" />}
+              <span className="coll-progress"><QuestProgress p={p} compact /></span>
+              <span className="eyebrow">{kind === 'universe' ? 'Universo' : 'Saga'}</span>
+              <span className="coll-name">{q.name}</span>
+              {p.total > 0 && (
+                <span className="quest-mini-bar"><i style={{ width: `${Math.round((p.done / p.total) * 100)}%` }} /></span>
+              )}
+            </Link>
+          )
+        })}
+      </div>
     </>
   )
 }

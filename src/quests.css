@@ -28,3 +28,11 @@
 .row-scroll > *, .grid > * { min-width: 0; }
 .rec { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .poster img { max-width: 100%; }
+
+/* Quests na Biblioteca */
+.quest-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.quest-actions + .save-lists { margin-top: .6rem; }
+.coll-card .eyebrow { margin: 0; font-size: .65rem; }
+.quest-mini-bar { display: block; height: 5px; background: rgba(0,0,0,.6); border: 1px solid var(--frame-line); margin-top: .35rem; }
+.quest-mini-bar i { display: block; height: 100%; background: linear-gradient(var(--gold-hi), var(--accent) 50%, var(--gold-lo)); }
+.btn.active:hover:not(:disabled), .btn.primary:hover:not(:disabled) { color: var(--accent-fg); }

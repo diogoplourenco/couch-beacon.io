@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { itemKey, useItems } from './library'
 import type { MediaType } from './tmdb'
+import { usePrefs, type SavedQuest } from './prefs'
 
 /** Chaves (`movie_123`, `tv_45`) dos títulos que o utilizador marcou como vistos. null = sem sessão ou a carregar. */
 export function useWatchedKeys(): Set<string> | null {
@@ -29,3 +30,25 @@ export function questProgress(parts: Part[], watched: Set<string>): QuestProgres
 /** Quantos títulos de uma lista já foram vistos (Side-Quests: só indicação, sem progresso). */
 export const seenCount = (entries: { tmdbId: number; mediaType: MediaType }[], watched: Set<string>) =>
   entries.filter((e) => watched.has(itemKey(e.mediaType, e.tmdbId))).length
+
+/** Quests guardadas na Biblioteca (ficam nas preferências do utilizador). */
+export function useSavedQuests() {
+  const { prefs, ready, save } = usePrefs()
+  const quests = prefs.quests ?? []
+  return {
+    quests,
+    ready,
+    has: (key: string) => quests.some((q) => q.key === key),
+    add: (q: Omit<SavedQuest, 'addedAt'>) => save({ quests: [{ ...q, addedAt: new Date().toISOString() }, ...quests.filter((x) => x.key !== q.key)] }),
+    remove: (key: string) => save({ quests: quests.filter((q) => q.key !== key) }),
+    /** Atualiza a cópia dos títulos se a Quest mudou no TMDB (ex.: estreou mais um filme). */
+    refresh: (key: string, parts: SavedQuest['parts']) => {
+      const cur = quests.find((q) => q.key === key)
+      if (!cur || JSON.stringify(cur.parts) === JSON.stringify(parts)) return
+      return save({ quests: quests.map((q) => (q.key === key ? { ...q, parts } : q)) })
+    }
+  }
+}
+
+export const questParts = (items: { id: number; mediaType: MediaType; date?: string | null }[]): SavedQuest['parts'] =>
+  items.map((m) => ({ id: m.id, mediaType: m.mediaType, date: m.date ?? '' }))
