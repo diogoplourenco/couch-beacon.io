@@ -6,6 +6,7 @@ import App from './App'
 import { AuthProvider } from './lib/auth'
 import './styles.css'
 import './theme-rpg.css'
+import './quests.css'
 
 registerSW({ immediate: true })
 

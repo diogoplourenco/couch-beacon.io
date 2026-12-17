@@ -56,7 +56,7 @@ export default function Detail({ type }: { type: MediaType }) {
 
       {inCollections && (
         <section className="part-of">
-          <h2>Faz parte de</h2>
+          <h2>Faz parte das Quests</h2>
           <div className="coll-grid">
             {m.collection && <CollectionCard c={m.collection} />}
             {universes.map((u) => <UniverseCard key={u.slug} u={u} />)}

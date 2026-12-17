@@ -4,7 +4,8 @@ import Grid from '../components/Grid'
 import PosterCard from '../components/PosterCard'
 import { useAuth } from '../lib/auth'
 import { IconChart } from '../components/Icons'
-import { createList, useLists } from '../lib/library'
+import { createList, useList, useLists, type UserList } from '../lib/library'
+import { seenCount, useWatchedKeys } from '../lib/quests'
 import { epLabel, progressOf } from '../lib/progress'
 import { isFollowing, useTracking } from '../lib/tracking'
 
@@ -12,7 +13,7 @@ const TABS = [
   { id: 'watchlist', label: 'Watchlist' },
   { id: 'following', label: 'A acompanhar' },
   { id: 'watched', label: 'Vistos' },
-  { id: 'lists', label: 'Listas' }
+  { id: 'lists', label: 'Side-Quests' }
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -26,7 +27,7 @@ export default function Library() {
     return (
       <div className="empty">
         <h1>A tua biblioteca</h1>
-        <p>Entra para teres uma Watchlist, listas próprias e o registo do que já viste.</p>
+        <p>Entra para teres uma Watchlist, Side-Quests próprias e o registo do que já viste.</p>
         <Link className="btn" to="/login?next=/library">Entrar ou criar conta</Link>
       </div>
     )
@@ -118,6 +119,19 @@ function Items({ tab }: { tab: Exclude<Tab, 'lists' | 'following'> }) {
   )
 }
 
+/** Nas Side-Quests só se indica quantos já foram vistos, sem progresso. */
+function SideQuestCount({ l }: { l: UserList }) {
+  const { entries } = useList(l.id)
+  const watched = useWatchedKeys()
+  const seen = entries && watched ? seenCount(entries, watched) : null
+  return (
+    <span className="muted">
+      {l.count} título{l.count === 1 ? '' : 's'}
+      {seen != null && l.count > 0 ? ` · ${seen} já visto${seen === 1 ? '' : 's'}` : ''}
+    </span>
+  )
+}
+
 function Lists({ uid }: { uid: string }) {
   const lists = useLists()
   const [name, setName] = useState('')
@@ -137,21 +151,21 @@ function Lists({ uid }: { uid: string }) {
   return (
     <>
       <form className="inline-form" onSubmit={submit}>
-        <input placeholder="Nome da nova lista (ex: Maratona de Natal)" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-        <button className="btn" disabled={!name.trim()}>Criar lista</button>
+        <input placeholder="Nome da nova Side-Quest (ex: Maratona de Natal)" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <button className="btn" disabled={!name.trim()}>Criar Side-Quest</button>
       </form>
       {err && <p className="error">{err}</p>}
       {!lists ? (
         <p className="muted">A carregar…</p>
       ) : lists.length === 0 ? (
-        <p className="empty">Ainda não tens listas.</p>
+        <p className="empty">Ainda não tens Side-Quests. São listas tuas, onde juntas o que quiseres.</p>
       ) : (
         <ul className="list-cards">
           {lists.map((l) => (
             <li key={l.id}>
               <Link to={`/lists/${l.id}`}>
                 <strong>{l.name}</strong>
-                <span className="muted">{l.count} título{l.count === 1 ? '' : 's'}</span>
+                <SideQuestCount l={l} />
                 {l.description && <p className="small muted">{l.description}</p>}
               </Link>
             </li>

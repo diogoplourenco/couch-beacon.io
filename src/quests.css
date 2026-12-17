@@ -1,0 +1,30 @@
+/* Quests, Side-Quests e acertos ao tema (depois de theme-rpg.css). */
+.eyebrow { display: flex; width: fit-content; }
+
+/* ---------- Quests ---------- */
+.quest-progress { display: grid; gap: .45rem; max-width: 420px; margin: .4rem 0 1rem; }
+.quest-progress p { margin: 0; }
+.quest-progress strong { font-family: var(--serif); color: var(--gold-hi); font-size: 1.15em; }
+.quest-seal { display: flex; }
+.quest-seal span {
+  font-family: var(--serif); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .8rem;
+  color: var(--accent-fg); padding: .35rem .9rem .3rem;
+  background: linear-gradient(var(--gold-hi), var(--accent) 45%, var(--gold-lo));
+  border: 1px solid #6a4615; box-shadow: inset 0 1px 0 rgba(255,245,210,.6), 0 2px 6px rgba(0,0,0,.5);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+.coll-progress { position: absolute !important; top: .7rem; right: .7rem; }
+.quest-chip {
+  display: inline-block; font-family: var(--serif); font-weight: 700; font-size: .72rem; letter-spacing: .08em;
+  padding: .2rem .55rem; border-radius: 2px; background: rgba(12,9,6,.85); color: var(--gold-hi); border: 1px solid var(--gold-lo);
+}
+.quest-chip.complete { background: linear-gradient(var(--gold-hi), var(--accent) 45%, var(--gold-lo)); color: var(--accent-fg); text-transform: uppercase; border-color: #6a4615; }
+.coll-card.complete { border-color: var(--gold-lo) !important; box-shadow: 0 0 0 1px var(--gold-lo), 0 6px 18px rgba(0,0,0,.45); }
+.order-num small { font-family: var(--serif); font-style: normal; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hi); margin-left: .5rem; vertical-align: .35em; }
+.ordered li.done .poster { outline-color: var(--accent); }
+.ordered li:not(.done) .poster img { filter: saturate(.8) brightness(.92); }
+
+/* filas de cartazes: o cartaz nunca passa da largura da coluna, mesmo quando a imagem é maior */
+.row-scroll > *, .grid > * { min-width: 0; }
+.rec { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.poster img { max-width: 100%; }
