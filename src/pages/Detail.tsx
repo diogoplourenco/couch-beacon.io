@@ -3,6 +3,7 @@ import ItemActions from '../components/ItemActions'
 import Trailer from '../components/Trailer'
 import WatchProviders from '../components/WatchProviders'
 import ShowProgress from '../components/ShowProgress'
+import AirStatus from '../components/AirStatus'
 import SeriesRating from '../components/SeriesRating'
 import { CollectionCard, UniverseCard } from '../components/CollectionCard'
 import Recommendations from '../components/Recommendations'
@@ -44,6 +45,7 @@ export default function Detail({ type }: { type: MediaType }) {
               <span key={g.id} className="chip">{g.name}</span>
             ))}
           </div>
+          {type === 'tv' && <AirStatus show={m} />}
           <ItemActions media={m} />
           {type === 'tv' && <ShowProgress show={m} />}
           {type === 'tv' && <SeriesRating show={m} />}

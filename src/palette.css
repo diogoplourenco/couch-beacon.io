@@ -69,3 +69,17 @@ a { color: #d9a77a; }
 .success, .save-lists-msg { color: var(--emerald-hi); }
 .quest-chip:not(.complete) { color: var(--emerald-hi); border-color: var(--emerald); }
 .quest-progress strong { color: var(--emerald-hi); }
+
+/* Estado de emissão da série */
+.air-status { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; margin: 0 0 1.1rem; padding: .7rem 1rem; max-width: 640px; background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--cls); border-radius: var(--radius); }
+.air-badge { flex: none; font-family: var(--serif); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; padding: .2rem .6rem; border: 1px solid var(--cls); color: var(--cls-soft); background: color-mix(in srgb, var(--cls) 22%, transparent); border-radius: 3px; }
+.air-body { display: grid; gap: .1rem; min-width: 0; }
+.air-body a { color: var(--fg); text-decoration: none; }
+.air-body a strong { font-family: var(--serif); font-size: 1.1rem; }
+.air-ep-name { color: var(--muted); }
+.air-body a:hover strong { color: var(--cls-hi); }
+.air-date { font-size: .92rem; }
+.air-ended { border-left-color: var(--emerald); }
+.air-ended .air-badge { border-color: var(--emerald); color: var(--emerald-hi); background: color-mix(in srgb, var(--emerald) 20%, transparent); }
+.air-canceled { border-left-color: var(--bronze-lo); }
+.air-canceled .air-badge { border-color: var(--bronze-lo); color: var(--muted); background: transparent; }
