@@ -63,7 +63,7 @@ function Shell() {
         <nav className="topnav">
           <NavLink to="/" end>Descobrir</NavLink>
           <NavLink to="/tonight">O que vejo hoje?</NavLink>
-          <NavLink to="/collections">Coleções</NavLink>
+          <NavLink to="/collections">Quests</NavLink>
           <NavLink to="/library">Biblioteca</NavLink>
           {user && <Bell />}
           {user ? (
@@ -96,7 +96,7 @@ function Shell() {
       <nav className="bottomnav">
         <NavLink to="/" end><IconCompass /><span>Descobrir</span></NavLink>
         <NavLink to="/tonight"><IconDice /><span>Hoje</span></NavLink>
-        <NavLink to="/collections"><IconStack /><span>Coleções</span></NavLink>
+        <NavLink to="/collections"><IconStack /><span>Quests</span></NavLink>
         <NavLink to="/library"><IconShelf /><span>Biblioteca</span></NavLink>
         <NavLink to={user ? '/account' : '/login'}>{user ? <UserBadge user={user} size={22} /> : <IconUser />}<span>{user ? 'Conta' : 'Entrar'}</span></NavLink>
       </nav>

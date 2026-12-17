@@ -45,7 +45,7 @@ export default function Account() {
         <div><strong>{watched.length}</strong><span>vistos</span></div>
         <div><strong>{rated.length}</strong><span>com rating</span></div>
         <div><strong>{avg != null ? avg.toFixed(1) : '–'}</strong><span>rating médio</span></div>
-        <div><strong>{lists?.length ?? '…'}</strong><span>listas</span></div>
+        <div><strong>{lists?.length ?? '…'}</strong><span>side-quests</span></div>
       </div>
       <Link to="/stats" className="btn">Ver estatísticas e resumo do ano</Link>
       <Link to="/recap" className="btn ghost">Retrospetiva do ano</Link>

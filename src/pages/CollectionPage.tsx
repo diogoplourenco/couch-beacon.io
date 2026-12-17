@@ -5,14 +5,20 @@ import SaveToLists from '../components/SaveToLists'
 import { loadUniverse, universeBySlug } from '../lib/collections'
 import { collection, img, type MediaSummary } from '../lib/tmdb'
 import { useAsync } from '../lib/useAsync'
+import { itemKey } from '../lib/library'
+import { questProgress, useWatchedKeys } from '../lib/quests'
+import QuestProgress from '../components/QuestProgress'
 
-function OrderedGrid({ items }: { items: MediaSummary[] }) {
+function OrderedGrid({ items, watched }: { items: MediaSummary[]; watched: Set<string> | null }) {
   const today = new Date().toISOString().slice(0, 10)
   return (
     <ol className="ordered grid">
       {items.map((m, i) => (
-        <li key={`${m.mediaType}-${m.id}`}>
-          <span className="order-num">{String(i + 1).padStart(2, '0')}</span>
+        <li key={`${m.mediaType}-${m.id}`} className={watched?.has(itemKey(m.mediaType, m.id)) ? 'done' : ''}>
+          <span className="order-num">
+            {String(i + 1).padStart(2, '0')}
+            {watched?.has(itemKey(m.mediaType, m.id)) && <small>concluído</small>}
+          </span>
           <PosterCard {...m} badge={!m.date || m.date > today ? 'Em breve' : undefined} />
         </li>
       ))}
@@ -25,7 +31,7 @@ function Header({ title, overview, backdrop, count, eyebrow, children }: { title
     <header className="coll-header">
       {backdrop && <div className="backdrop" style={{ backgroundImage: `url(${backdrop})` }} />}
       <div className="coll-header-body">
-        <Link to="/collections" className="back">← Coleções</Link>
+        <Link to="/collections" className="back">← Quests</Link>
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         <p className="muted">{count} título{count === 1 ? '' : 's'} · por ordem de estreia</p>
@@ -39,14 +45,16 @@ function Header({ title, overview, backdrop, count, eyebrow, children }: { title
 export function CollectionPage() {
   const id = Number(useParams().id)
   const { data, error, loading } = useAsync(() => collection(id), [id])
+  const watched = useWatchedKeys()
   if (loading) return <p className="muted">A carregar…</p>
-  if (error || !data) return <p className="error">{error ?? 'Coleção não encontrada.'}</p>
+  if (error || !data) return <p className="error">{error ?? 'Quest não encontrada.'}</p>
   return (
     <div className="collection">
-      <Header eyebrow="Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length}>
+      <Header eyebrow="Quest · Saga" title={data.name} overview={data.overview} backdrop={img(data.backdropPath, 'w1280')} count={data.parts.length}>
+        {watched && <QuestProgress p={questProgress(data.parts, watched)} />}
         <SaveToLists name={data.name} items={data.parts} source={`collection:${data.id}`} />
       </Header>
-      <OrderedGrid items={data.parts} />
+      <OrderedGrid items={data.parts} watched={watched} />
     </div>
   )
 }
@@ -54,17 +62,19 @@ export function CollectionPage() {
 export function UniversePage() {
   const u = universeBySlug(useParams().slug ?? '')
   const { data, error, loading } = useAsync(() => (u ? loadUniverse(u) : Promise.resolve([])), [u?.slug])
+  const watched = useWatchedKeys()
   if (!u) return <p className="empty">Universo não encontrado. <Link to="/collections">Voltar</Link></p>
   const art = data?.find((m) => m.backdropPath)?.backdropPath
   return (
     <div className="collection">
-      <Header eyebrow="Universo · filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0}>
+      <Header eyebrow="Quest · Universo de filmes e séries" title={u.name} overview={u.blurb} backdrop={img(art, 'w1280')} count={data?.length ?? 0}>
+        {watched && data && <QuestProgress p={questProgress(data, watched)} />}
         <SaveToLists name={u.name} items={data} source={`universe:${u.slug}`} />
       </Header>
       {loading && <p className="muted">A juntar o universo…</p>}
       {error && <p className="error">{error}</p>}
       {data && data.length === 0 && <p className="empty">Não encontrei títulos para este universo.</p>}
-      {data && <OrderedGrid items={data} />}
+      {data && <OrderedGrid items={data} watched={watched} />}
     </div>
   )
 }
