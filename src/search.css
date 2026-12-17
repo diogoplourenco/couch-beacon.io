@@ -1,7 +1,7 @@
 /* Filtros da pesquisa */
 .search-filters { margin: -.6rem 0 1.4rem; padding: .7rem .9rem; border: 1px solid var(--frame-line); border-radius: var(--radius); background: rgba(14,11,8,.55); }
 .search-filters .filters { margin: .35rem 0; }
-.filter-selects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: .5rem 0; }
+.filter-selects { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin: .5rem 0; }
 .filter-selects label { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
 .filter-selects label > span { font-family: var(--serif); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .filter-selects select { width: 100%; padding: .45rem .6rem; color: var(--fg); border: 1px solid var(--frame-line); font: inherit; font-size: .9rem; }
