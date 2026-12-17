@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Grid from '../components/Grid'
 import PosterCard from '../components/PosterCard'
-import { discoverHits, searchHits, watchRegion, type MediaType, type SearchHit } from '../lib/tmdb'
+import { discoverHits, metaMany, searchHits, watchRegion, type MediaType, type SearchHit } from '../lib/tmdb'
 import { GENRES, type GenreId } from '../lib/classData'
 import { useAuth } from '../lib/auth'
 import { useTracking } from '../lib/tracking'
@@ -70,6 +70,34 @@ interface Filters {
   sort: Sort
   hideSeen: boolean
   mine: boolean
+  status: AirState | ''
+}
+
+/** Estado de emissão das séries (só se aplica a séries). */
+type AirState = 'decorrer' | 'finalizada'
+const AIR_STATES: Record<AirState, { label: string; tmdb: string[]; withStatus: string }> = {
+  decorrer: { label: 'A decorrer', tmdb: ['Returning Series', 'In Production', 'Planned', 'Pilot'], withStatus: '0|1|2|5' },
+  finalizada: { label: 'Finalizadas', tmdb: ['Ended', 'Canceled'], withStatus: '3|4' }
+}
+
+/** Estado de cada série da lista, lido dos metadados (com cache) para a pesquisa por texto. */
+function useAirStatus(hits: SearchHit[] | null) {
+  const [map, setMap] = useState<Map<string, string> | null>(null)
+  const refs = (hits ?? []).filter((h) => h.mediaType === 'tv')
+  const key = hits ? refs.map((h) => h.id).join(',') : ''
+  useEffect(() => {
+    if (!hits) return setMap(null)
+    let alive = true
+    setMap(null)
+    metaMany(refs.map((h) => ({ type: 'tv' as const, id: h.id }))).then((m) => {
+      if (alive) setMap(new Map([...m].map(([k, v]) => [k, v.status])))
+    })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return map
 }
 
 function readFilters(p: URLSearchParams, hasQuery: boolean): Filters {
@@ -84,7 +112,8 @@ function readFilters(p: URLSearchParams, hasQuery: boolean): Filters {
     min: Number(p.get('nota')) || 0,
     sort: sort && SORTS.some((s) => s.id === sort) && (hasQuery || sort !== 'rel') ? sort : hasQuery ? 'rel' : 'pop',
     hideSeen: p.get('vistos') === 'esconder',
-    mine: p.get('plataformas') === 'minhas'
+    mine: p.get('plataformas') === 'minhas',
+    status: (p.get('estado') ?? '') in AIR_STATES ? (p.get('estado') as AirState) : ''
   }
 }
 
@@ -105,6 +134,7 @@ const genreIdFor = (g: GenreId, t: MediaType) => TMDB_GENRE[g][t]
 /** Filtros que o TMDB não aplica na pesquisa por texto (e que no Explorar servem de rede de segurança). */
 function matches(h: SearchHit, f: Filters) {
   if (f.type !== 'all' && h.mediaType !== f.type) return false
+  if (f.status && h.mediaType !== 'tv') return false
   if (f.genre) {
     const id = genreIdFor(f.genre, h.mediaType)
     if (id == null || !h.genreIds.includes(id)) return false
@@ -132,6 +162,7 @@ function discoverParams(t: MediaType, f: Filters, providers: number[]): Record<s
     p[`${dateKey}.gte`] = `${ERAS[f.era].from}-01-01`
     p[`${dateKey}.lte`] = end < today ? end : today
   } else if (f.sort === 'new') p[`${dateKey}.lte`] = today
+  if (f.status && t === 'tv') p.with_status = AIR_STATES[f.status].withStatus
   if (f.min) {
     p['vote_average.gte'] = f.min
     p['vote_count.gte'] = 100
@@ -160,13 +191,13 @@ const EMPTY: ExploreState = { hits: [], page: 0, more: false, loading: false, er
 /** Explorar: junta filmes e séries do /discover, com "Carregar mais". */
 function useExplore(f: Filters | null, providers: number[]) {
   const [state, setState] = useState<ExploreState>(EMPTY)
-  const key = f ? JSON.stringify([f.type, f.genre, f.era, f.min, f.sort, providers]) : ''
+  const key = f ? JSON.stringify([f.type, f.genre, f.era, f.min, f.sort, f.status, providers]) : ''
 
   const load = async (page: number, reset: boolean, alive: () => boolean = () => true) => {
     if (!f) return
     setState((s) => ({ ...(reset ? EMPTY : s), loading: true, error: null }))
     try {
-      const types: MediaType[] = f.type === 'all' ? ['movie', 'tv'] : [f.type]
+      const types: MediaType[] = f.status ? ['tv'] : f.type === 'all' ? ['movie', 'tv'] : [f.type]
       const res = await Promise.all(
         types.map((t) => {
           const p = discoverParams(t, f, providers)
@@ -208,7 +239,7 @@ export default function Search() {
   const { items } = useTracking()
   const { mine } = usePrefs()
   const f = readFilters(params, !!q)
-  const anyFilter = f.type !== 'all' || !!f.genre || !!f.era || !!f.min || f.hideSeen || f.mine || (!!q && f.sort !== 'rel')
+  const anyFilter = f.type !== 'all' || !!f.genre || !!f.era || !!f.min || !!f.status || f.hideSeen || f.mine || (!!q && f.sort !== 'rel')
   const exploring = !q && (anyFilter || params.has('explorar') || params.has('ordem'))
   const providers = f.mine ? [...mine].sort((a, b) => a - b) : []
 
@@ -229,12 +260,22 @@ export default function Search() {
   const myRating = useMemo(() => new Map((items ?? []).filter((i) => i.watched).map((i) => [i.key, i.rating])), [items])
 
   const base = q ? sortHits((searched.data ?? []).filter((h) => matches(h, f)), f.sort) : explore.hits.filter((h) => matches(h, f))
-  const visible = f.hideSeen ? base.filter((h) => !seenKeys.has(`${h.mediaType}_${h.id}`)) : base
+  const unseen = f.hideSeen ? base.filter((h) => !seenKeys.has(`${h.mediaType}_${h.id}`)) : base
+
+  // Na pesquisa por texto, o estado da série (a decorrer / finalizada) vem dos metadados de cada série.
+  const checkStatus = !!q && !!f.status
+  const airStatus = useAirStatus(checkStatus ? unseen : null)
+  const checkingStatus = checkStatus && airStatus == null && unseen.length > 0
+  const visible = checkStatus
+    ? airStatus
+      ? unseen.filter((h) => AIR_STATES[f.status as AirState].tmdb.includes(airStatus.get(`tv_${h.id}`) ?? ''))
+      : []
+    : unseen
 
   // Na pesquisa por texto, "só nas minhas plataformas" precisa de saber onde está cada título.
   const checkPlatforms = !!q && f.mine && mine.size > 0
   const avail = useOnPlatforms(checkPlatforms ? visible : null, mine)
-  const checking = checkPlatforms && avail == null && visible.length > 0
+  const checking = checkingStatus || (checkPlatforms && avail == null && visible.length > 0)
   const shown = checkPlatforms ? (avail ? visible.filter((h) => avail.get(`${h.mediaType}_${h.id}`)?.length) : []) : visible
 
   const loading = q ? searched.loading : explore.loading && !explore.hits.length
@@ -298,6 +339,15 @@ export default function Search() {
             </select>
           </label>
           <label>
+            <span>Estado (séries)</span>
+            <select value={f.status} onChange={(e) => set('estado', e.target.value)}>
+              <option value="">Qualquer</option>
+              {(Object.keys(AIR_STATES) as AirState[]).map((k) => (
+                <option key={k} value={k}>{AIR_STATES[k].label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             <span>Ordenar</span>
             <select value={f.sort} onChange={(e) => set('ordem', e.target.value === 'rel' ? null : e.target.value)}>
               {SORTS.filter((s) => q || s.id !== 'rel').map((s) => (
@@ -336,12 +386,14 @@ export default function Search() {
       )}
 
       {loading && <p className="muted">A procurar…</p>}
-      {checking && <p className="muted">A ver onde está cada título…</p>}
+      {checking && <p className="muted">{checkingStatus ? 'A ver o estado de cada série…' : 'A ver onde está cada título…'}</p>}
       {error && <p className="error">{error}</p>}
       {(q || exploring) && !loading && !checking && !error && (
         <p className="muted small results-count">
           {shown.length === 0
-            ? f.genre && f.type === 'tv' && TMDB_GENRE[f.genre].tv == null
+            ? f.status && f.type === 'movie'
+              ? 'O estado (a decorrer ou finalizada) só se aplica a séries. Experimenta em Séries.'
+              : f.genre && (f.type === 'tv' || f.status) && TMDB_GENRE[f.genre].tv == null
               ? `O TMDB não tem ${GENRES[f.genre].label} como género de séries. Experimenta em Filmes.`
               : q && found > 0
               ? 'Nenhum resultado com estes filtros.'
